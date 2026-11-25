@@ -1,0 +1,300 @@
+.project-setup-bar {
+  grid-area: summary;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 48px;
+  padding: 7px clamp(14px, 2vw, 32px);
+  border-bottom: 1px solid var(--line);
+  background: var(--surface);
+}
+.project-setup-summary {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 5px 8px;
+  min-width: 0;
+}
+.project-setup-summary strong {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  margin-right: 4px;
+  white-space: nowrap;
+  font-size: 13px;
+}
+.project-setup-summary strong::before {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--accent);
+  content: "";
+}
+.project-setup-summary > span,
+.setup-section-heading h3 > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: var(--surface-soft);
+  color: var(--ink-secondary);
+  font-size: 12px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+.project-setup-summary > span.setup-product-badge,
+.setup-section-heading h3 > span.setup-product-badge {
+  background: var(--success-soft);
+  color: var(--success);
+}
+.project-setup-summary > span.setup-person-badge {
+  background: var(--accent-soft);
+  color: var(--accent-hover);
+}
+.project-setup-summary > span.setup-dirty-badge {
+  background: var(--warning-soft);
+  color: var(--warning);
+}
+.project-setup-summary svg {
+  flex-shrink: 0;
+}
+.project-setup-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+}
+.project-setup-actions > #project-setup-trigger {
+  border-color: var(--accent-border);
+  background: var(--accent-soft);
+  color: var(--accent-hover);
+}
+.setup-bar-save {
+  white-space: nowrap;
+}
+.setup-field-note {
+  color: var(--muted);
+  font-size: 12px;
+}
+.conversation-page.has-setup-drawer {
+  display: grid;
+  grid-template:
+    "summary summary" auto
+    "conversation setup" minmax(0, 1fr)
+    "composer setup" auto
+    / minmax(0, 1fr) clamp(320px, 35vw, 480px);
+}
+.has-setup-drawer .conversation-body {
+  grid-area: conversation;
+}
+.has-setup-drawer .conversation-content {
+  width: min(100% - 40px, 940px);
+}
+.has-setup-drawer .composer-dock {
+  grid-area: composer;
+  width: min(100% - 40px, 864px);
+}
+.project-setup-drawer {
+  grid-area: setup;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+  border-left: 1px solid var(--line);
+  background: var(--surface);
+  box-shadow: var(--shadow-md);
+  z-index: 10;
+}
+.setup-drawer-heading {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding: 13px 15px;
+  border-bottom: 1px solid var(--line);
+}
+.setup-drawer-heading h2 {
+  flex: 1;
+  font-size: 16px;
+}
+.setup-drawer-heading button {
+  white-space: nowrap;
+}
+.setup-drawer-content {
+  display: grid;
+  align-content: start;
+  gap: 16px;
+  padding: 14px 16px 24px;
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+.setup-drawer-content section {
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+}
+.setup-section-heading,
+.setup-section-heading h3 {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.setup-section-heading {
+  justify-content: space-between;
+}
+.setup-slot-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+.setup-slot-grid-style:has(.setup-upload-slot:first-child) {
+  grid-template-columns: 1fr;
+}
+.setup-slot-image,
+.setup-upload-slot {
+  position: relative;
+  display: grid;
+  place-items: center;
+  min-height: 74px;
+  overflow: hidden;
+  border-radius: var(--radius-control);
+  border: 1px solid var(--line);
+  background: var(--surface-subtle);
+}
+.setup-slot-image {
+  aspect-ratio: 3 / 2;
+  border-color: var(--accent-border);
+}
+.setup-slot-image > img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+.setup-slot-image > span {
+  position: absolute;
+  bottom: 4px;
+  left: 4px;
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  background: var(--success-soft);
+  color: var(--success);
+  border-radius: 50%;
+}
+.setup-slot-image > button {
+  position: absolute;
+  top: 4px;
+  right: 4px;
+  min-width: 26px;
+  min-height: 26px;
+  width: 26px;
+  height: 26px;
+  padding: 0;
+  background: var(--surface);
+  box-shadow: var(--shadow-card);
+}
+.setup-upload-slot {
+  align-content: center;
+  gap: 3px;
+  border: 1px dashed var(--control-line);
+  color: var(--muted);
+  font-size: 12px;
+}
+.setup-upload-slot svg {
+  color: var(--accent);
+}
+.setup-upload-slot.is-dragging {
+  border-color: var(--accent);
+  color: var(--accent-hover);
+  background: var(--accent-soft);
+}
+.setup-segments {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 3px;
+  padding: 3px;
+  border-radius: var(--radius-control);
+  background: var(--surface-soft);
+}
+.setup-segments button {
+  border-color: transparent;
+  background: transparent;
+  color: var(--muted);
+  padding-inline: 2px;
+  white-space: nowrap;
+}
+.setup-segments button[aria-pressed="true"] {
+  background: var(--surface);
+  color: var(--accent-hover);
+  box-shadow: var(--shadow-card);
+}
+.setup-channel-options,
+.setup-prompt-examples,
+.setup-save-feedback {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.setup-channel-options button,
+.setup-prompt-examples button {
+  padding: 3px 9px;
+  min-height: 30px;
+  font-size: 12px;
+}
+.setup-channel-options button[aria-pressed="true"] {
+  color: var(--accent-hover);
+  border-color: var(--accent-border);
+  background: var(--accent-soft);
+}
+.setup-custom-channel {
+  display: flex;
+  gap: 6px;
+}
+.setup-custom-channel input {
+  flex: 1;
+}
+.setup-drawer-content label {
+  color: var(--ink-secondary);
+  font-size: 13px;
+}
+.setup-drawer-content textarea {
+  min-height: 54px;
+}
+.setup-save-feedback {
+  padding: 8px;
+  border-radius: var(--radius-sm);
+  background: var(--surface-soft);
+  color: var(--ink-secondary);
+}
+@media (max-width: 750px) {
+  .conversation-page.has-setup-drawer {
+    grid-template:
+      "summary" auto
+      "conversation" minmax(0, 1fr)
+      "composer" auto / minmax(0, 1fr);
+  }
+  .project-setup-drawer {
+    grid-area: 2 / 1 / 4 / 2;
+    border-left: 0;
+  }
+  .has-setup-drawer .conversation-body,
+  .has-setup-drawer .composer-dock {
+    visibility: hidden;
+  }
+  .project-setup-summary {
+    column-gap: 5px;
+  }
+  .project-setup-summary strong {
+    flex: 1 0 100%;
+  }
+}
+@media (max-width: 380px) {
+  .project-setup-summary > span {
+    font-size: 11px;
+    padding-inline: 5px;
+  }
+}

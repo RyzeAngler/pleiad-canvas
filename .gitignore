@@ -1,0 +1,27 @@
+.DS_Store
+/.idea/
+
+# Dependencies, caches, and generated builds
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+.ruff_cache/
+node_modules/
+dist/
+playwright-report/
+test-results/
+
+# Local settings, runtime data, and verification output
+.env
+/.playwright-cli/
+/data/
+/output/
+/var/
+
+# Local designs, manual evaluations, and scratch files
+/docs/*
+!/docs/ARCHITECTURE.md
+/scripts/
+/design-qa.md
+/test.py

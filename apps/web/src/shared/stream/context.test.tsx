@@ -1,0 +1,25 @@
+import type { ReactNode } from "react";
+import { act, cleanup, renderHook, waitFor } from "@testing-library/react";
+import { afterEach, expect, it, vi } from "vitest";
+import { ProjectStreamContext } from "./context";
+import { createProjectStore } from "./project-store";
+import { useActivityTimeline } from "./useActivityTimeline";
+import { runEvent } from "./testing/events";
+afterEach(() => { cleanup(); vi.unstubAllGlobals(); });
+it("rerenders only timeline subscribers whose execution or task changed", async () => {
+  vi.stubGlobal("fetch", vi.fn(() => Promise.resolve(new Response(JSON.stringify({events: [], next_cursor: "empty", has_more: false})))));
+  const store = createProjectStore("project_a");
+  const wrapper = ({children}: {children: ReactNode}) => <ProjectStreamContext value={store}>{children}</ProjectStreamContext>;
+  let mainRenders = 0, firstRenders = 0, otherRenders = 0;
+  const main = renderHook(() => { mainRenders++; return useActivityTimeline("project_a", {kind: "execution", id: "execution_a"}); }, {wrapper});
+  const first = renderHook(() => { firstRenders++; return useActivityTimeline("project_a", {kind: "task", id: "first"}); }, {wrapper});
+  const other = renderHook(() => { otherRenders++; return useActivityTimeline("project_a", {kind: "task", id: "other"}); }, {wrapper});
+  await waitFor(() => expect([main.result.current.loading, first.result.current.loading, other.result.current.loading]).toEqual([false, false, false]));
+  const baseline = [mainRenders, firstRenders, otherRenders];
+  act(() => store.dispatch(runEvent(1, {kind: "message.text.delta", message_id: "a", delta: "子输出"}, "first")));
+  expect(first.result.current.runs[0].items[0]).toMatchObject({kind: "message", text: "子输出"});
+  expect([mainRenders, firstRenders, otherRenders]).toEqual([baseline[0], baseline[1] + 1, baseline[2]]);
+  act(() => store.dispatch(runEvent(1, {kind: "message.text.delta", message_id: "b", delta: "主输出"})));
+  expect(main.result.current.runs[0].items[0]).toMatchObject({kind: "message", text: "主输出"});
+  expect([mainRenders, firstRenders, otherRenders]).toEqual([baseline[0] + 1, baseline[1] + 1, baseline[2]]);
+});

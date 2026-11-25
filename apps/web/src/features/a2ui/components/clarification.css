@@ -1,0 +1,278 @@
+.clarification-card {
+  min-width: 0;
+  margin: 0 0 12px;
+  border: 1px solid var(--accent-border);
+  border-radius: var(--radius-card);
+  background: var(--surface);
+  box-shadow: var(--shadow-card);
+}
+.clarification-heading {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 14px 17px;
+  border-bottom: 1px solid var(--accent-soft);
+  border-radius: var(--radius-card) var(--radius-card) 0 0;
+  background: color-mix(in srgb, var(--accent-soft) 42%, var(--surface));
+}
+.clarification-heading svg {
+  flex: 0 0 auto;
+  color: var(--accent);
+}
+.clarification-heading h3 {
+  font-size: 16px;
+}
+.clarification-content {
+  min-width: 0;
+  padding: 16px 17px;
+}
+.clarification-layout {
+  display: flex;
+  min-width: 0;
+  gap: 16px;
+}
+.clarification-layout.gap-sm {
+  gap: 7px;
+}
+.clarification-column {
+  flex-direction: column;
+}
+.clarification-row {
+  align-items: start;
+  flex-wrap: wrap;
+}
+.clarification-row > .clarification-field,
+.clarification-row > .clarification-layout {
+  flex: 1 1 200px;
+}
+.clarification-row:has(> .clarification-action) {
+  justify-content: flex-end;
+}
+.clarification-field {
+  display: grid;
+  gap: 7px;
+  min-width: 0;
+  padding: 0;
+  margin: 0;
+  border: 0;
+}
+.clarification-field legend,
+.clarification-field > span,
+.clarification-toggle > span {
+  padding: 0;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.clarification-field legend {
+  margin-bottom: 6px;
+}
+.clarification-field[aria-invalid="true"] legend,
+.clarification-field :is(input, textarea)[aria-invalid="true"] {
+  color: var(--danger);
+  border-color: var(--danger);
+}
+.clarification-options {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.clarification-option {
+  position: relative;
+  display: grid;
+  gap: 4px;
+  min-height: 33px;
+  padding: 5px 10px;
+  border: 1px solid var(--control-line);
+  border-radius: 999px;
+  color: var(--ink-secondary);
+  font-size: 13px;
+  cursor: pointer;
+  overflow-wrap: anywhere;
+}
+.clarification-option > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-weight: 550;
+}
+.clarification-option[data-checked="true"] {
+  background: var(--accent-soft);
+  border-color: var(--accent-border);
+  color: var(--accent-hover);
+}
+.clarification-option:has(input:focus-visible) {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+.clarification-option:has(input:disabled) {
+  cursor: default;
+}
+.clarification-options.is-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(120px, 100%), 1fr));
+  gap: 8px;
+}
+.clarification-options.is-cards .clarification-option {
+  align-content: start;
+  min-height: 88px;
+  padding: 9px 10px;
+  border-radius: var(--radius-control);
+}
+.clarification-option small {
+  line-height: 1.4;
+}
+.clarification-recommended {
+  width: fit-content;
+  border-radius: 999px;
+  padding: 1px 6px;
+  background: var(--success-soft);
+  color: var(--success);
+  font-size: 11px;
+}
+.clarification-caption,
+.clarification-text.is-caption {
+  color: var(--muted);
+  font-size: 12px;
+}
+.clarification-text {
+  white-space: pre-wrap;
+}
+.clarification-text.is-title {
+  font-weight: 650;
+  font-size: 17px;
+}
+.clarification-text.is-subtitle {
+  font-weight: 600;
+}
+.clarification-divider {
+  width: 100%;
+  margin: 0;
+  border: 0;
+  border-top: 1px solid var(--line);
+}
+.clarification-custom,
+.clarification-toggle {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+.clarification-custom > input {
+  flex: 1;
+}
+.clarification-toggle small {
+  display: block;
+}
+.clarification-toggle input {
+  accent-color: var(--accent);
+}
+.clarification-upload {
+  min-height: 54px;
+  border-style: dashed;
+  background: var(--surface-subtle);
+  color: var(--ink-secondary);
+}
+.clarification-upload svg,
+.clarification-upload.is-dragging {
+  color: var(--accent);
+}
+.clarification-upload.is-dragging {
+  background: var(--accent-soft);
+  border-color: var(--accent);
+}
+.clarification-images {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+.clarification-images > div {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 70px;
+  height: 58px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  background: var(--surface-subtle);
+}
+.clarification-images img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  border-radius: inherit;
+}
+.clarification-images button {
+  position: absolute;
+  top: 2px;
+  right: 2px;
+  width: 23px;
+  height: 23px;
+  min-height: 0;
+}
+.clarification-action.ghost {
+  border-color: transparent;
+  background: transparent;
+  color: var(--accent-hover);
+}
+.clarification-feedback {
+  display: grid;
+  justify-items: start;
+  gap: 6px;
+  margin-top: 9px;
+  color: var(--muted);
+  font-size: 13px;
+}
+.clarification-feedback p:empty {
+  display: none;
+}
+.clarification-confirmed {
+  border-color: var(--line);
+  background: var(--surface);
+}
+.clarification-confirmed > summary {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 7px;
+  padding: 12px 15px;
+  list-style: none;
+}
+.clarification-confirmed > summary::-webkit-details-marker {
+  display: none;
+}
+.clarification-confirmed > summary > svg {
+  color: var(--success);
+}
+.clarification-confirmed > summary > span {
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: var(--surface-soft);
+  color: var(--ink-secondary);
+  overflow-wrap: anywhere;
+}
+.clarification-confirmed > summary > small {
+  margin-left: auto;
+  color: var(--accent-hover);
+}
+.clarification-confirmed[open] > .clarification-content {
+  border-top: 1px solid var(--line);
+}
+.clarification-closed,
+.clarification-unavailable {
+  padding: 9px 12px;
+  border: 1px dashed var(--control-line);
+  border-radius: var(--radius-control);
+  color: var(--muted);
+  background: var(--surface-subtle);
+  font-size: 13px;
+}
+@media (max-width: 520px) {
+  .clarification-content, .clarification-heading {
+    padding: 12px;
+  }
+  .clarification-options.is-cards {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .clarification-row:has(> .clarification-action) > .clarification-action {
+    flex: 1 1 auto;
+  }
+}

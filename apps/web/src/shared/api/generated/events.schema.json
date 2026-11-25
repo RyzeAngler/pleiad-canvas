@@ -1,0 +1,5194 @@
+{
+  "$defs": {
+    "A2UISurface": {
+      "additionalProperties": false,
+      "description": "Persist the originating execution, revisions, and confirmed user input.",
+      "properties": {
+        "catalog_id": {
+          "const": "pleiad.canvas.clarification.v1",
+          "default": "pleiad.canvas.clarification.v1",
+          "title": "Catalog Id",
+          "type": "string"
+        },
+        "title": {
+          "$ref": "#/$defs/DisplayText"
+        },
+        "root_id": {
+          "$ref": "#/$defs/Identifier"
+        },
+        "components": {
+          "items": {
+            "$ref": "#/$defs/Component"
+          },
+          "maxItems": 40,
+          "minItems": 1,
+          "title": "Components",
+          "type": "array"
+        },
+        "data_model": {
+          "$ref": "#/$defs/JsonMap"
+        },
+        "surface_id": {
+          "$ref": "#/$defs/Identifier"
+        },
+        "project_id": {
+          "$ref": "#/$defs/Identifier"
+        },
+        "execution_id": {
+          "$ref": "#/$defs/Identifier"
+        },
+        "revision": {
+          "default": 1,
+          "minimum": 1,
+          "title": "Revision",
+          "type": "integer"
+        },
+        "state": {
+          "$ref": "#/$defs/SurfaceState",
+          "default": "open"
+        },
+        "submitted_values": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/JsonMap"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "submitted_message_id": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Identifier"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "created_at": {
+          "title": "Created At",
+          "type": "string"
+        }
+      },
+      "required": [
+        "title",
+        "root_id",
+        "components",
+        "surface_id",
+        "project_id",
+        "execution_id"
+      ],
+      "title": "A2UISurface",
+      "type": "object"
+    },
+    "ActionId": {
+      "enum": [
+        "submit_clarification",
+        "use_defaults",
+        "dismiss"
+      ],
+      "type": "string"
+    },
+    "AgentTask": {
+      "additionalProperties": false,
+      "description": "Project one collaborative Work while retaining its member and Session identities.",
+      "properties": {
+        "role": {
+          "default": "text",
+          "enum": [
+            "text",
+            "vision"
+          ],
+          "title": "Role",
+          "type": "string"
+        },
+        "task_id": {
+          "title": "Task Id",
+          "type": "string"
+        },
+        "project_id": {
+          "title": "Project Id",
+          "type": "string"
+        },
+        "execution_id": {
+          "title": "Execution Id",
+          "type": "string"
+        },
+        "title": {
+          "$ref": "#/$defs/NonBlank"
+        },
+        "instructions": {
+          "title": "Instructions",
+          "type": "string"
+        },
+        "image_version_ids": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Image Version Ids",
+          "type": "array"
+        },
+        "state": {
+          "default": "accepted",
+          "enum": [
+            "accepted",
+            "running",
+            "paused",
+            "stopping",
+            "succeeded",
+            "failed",
+            "cancelled",
+            "blocked"
+          ],
+          "title": "State",
+          "type": "string"
+        },
+        "scope_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Scope Id"
+        },
+        "member_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Member Id"
+        },
+        "session_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Session Id"
+        },
+        "revision": {
+          "default": 1,
+          "title": "Revision",
+          "type": "integer"
+        },
+        "run_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Run Id"
+        },
+        "output": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Output"
+        },
+        "reason": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Reason"
+        },
+        "created_at": {
+          "title": "Created At",
+          "type": "string"
+        }
+      },
+      "required": [
+        "task_id",
+        "project_id",
+        "execution_id",
+        "title",
+        "instructions"
+      ],
+      "title": "AgentTask",
+      "type": "object"
+    },
+    "AnnotationSet": {
+      "additionalProperties": false,
+      "description": "Persist the current modification draft for one exact image version.",
+      "properties": {
+        "annotation_set_id": {
+          "title": "Annotation Set Id",
+          "type": "string"
+        },
+        "project_id": {
+          "title": "Project Id",
+          "type": "string"
+        },
+        "asset_version_id": {
+          "title": "Asset Version Id",
+          "type": "string"
+        },
+        "revision": {
+          "minimum": 1,
+          "title": "Revision",
+          "type": "integer"
+        },
+        "notes": {
+          "items": {
+            "$ref": "#/$defs/ImageNote"
+          },
+          "title": "Notes",
+          "type": "array"
+        }
+      },
+      "required": [
+        "annotation_set_id",
+        "project_id",
+        "asset_version_id",
+        "revision",
+        "notes"
+      ],
+      "title": "AnnotationSet",
+      "type": "object"
+    },
+    "Artwork": {
+      "additionalProperties": false,
+      "description": "Bind one deliverable purpose to an exact background and editable copy.",
+      "properties": {
+        "artwork_id": {
+          "$ref": "#/$defs/Identifier"
+        },
+        "title": {
+          "$ref": "#/$defs/NonBlank"
+        },
+        "asset_version_id": {
+          "$ref": "#/$defs/Identifier"
+        },
+        "layers": {
+          "items": {
+            "$ref": "#/$defs/TextLayer"
+          },
+          "maxItems": 20,
+          "title": "Layers",
+          "type": "array"
+        }
+      },
+      "required": [
+        "artwork_id",
+        "title",
+        "asset_version_id"
+      ],
+      "title": "Artwork",
+      "type": "object"
+    },
+    "AssetSelection": {
+      "additionalProperties": false,
+      "description": "Identify the exact adopted version of a project image.",
+      "properties": {
+        "selection_id": {
+          "title": "Selection Id",
+          "type": "string"
+        },
+        "project_id": {
+          "title": "Project Id",
+          "type": "string"
+        },
+        "asset_id": {
+          "title": "Asset Id",
+          "type": "string"
+        },
+        "asset_version_id": {
+          "title": "Asset Version Id",
+          "type": "string"
+        },
+        "revision": {
+          "minimum": 1,
+          "title": "Revision",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "selection_id",
+        "project_id",
+        "asset_id",
+        "asset_version_id",
+        "revision"
+      ],
+      "title": "AssetSelection",
+      "type": "object"
+    },
+    "AssetSlotPicker": {
+      "additionalProperties": false,
+      "description": "Select exact image versions with a declared reference role.",
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/Identifier"
+        },
+        "type": {
+          "const": "AssetSlotPicker",
+          "title": "Type",
+          "type": "string"
+        },
+        "label": {
+          "$ref": "#/$defs/DisplayText"
+        },
+        "description": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/DisplayText"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "referenceKind": {
+          "$ref": "#/$defs/ReferenceSlot"
+        },
+        "maxFiles": {
+          "default": 2,
+          "maximum": 6,
+          "minimum": 1,
+          "title": "Maxfiles",
+          "type": "integer"
+        },
+        "bind": {
+          "$ref": "#/$defs/Binding"
+        }
+      },
+      "required": [
+        "id",
+        "type",
+        "label",
+        "referenceKind",
+        "bind"
+      ],
+      "title": "AssetSlotPicker",
+      "type": "object"
+    },
+    "AssetVersion": {
+      "additionalProperties": false,
+      "description": "Identify immutable original or orientation-normalized image content.",
+      "properties": {
+        "asset_version_id": {
+          "title": "Asset Version Id",
+          "type": "string"
+        },
+        "asset_id": {
+          "title": "Asset Id",
+          "type": "string"
+        },
+        "project_id": {
+          "title": "Project Id",
+          "type": "string"
+        },
+        "parent_version_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Parent Version Id"
+        },
+        "content_hash": {
+          "pattern": "^[0-9a-f]{64}$",
+          "title": "Content Hash",
+          "type": "string"
+        },
+        "mime": {
+          "$ref": "#/$defs/ImageMime"
+        },
+        "width": {
+          "minimum": 1,
+          "title": "Width",
+          "type": "integer"
+        },
+        "height": {
+          "minimum": 1,
+          "title": "Height",
+          "type": "integer"
+        },
+        "role": {
+          "enum": [
+            "reference",
+            "normalized_reference",
+            "generated",
+            "preview"
+          ],
+          "title": "Role",
+          "type": "string"
+        },
+        "reference_kind": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/ReferenceKind"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "availability": {
+          "default": "ready",
+          "enum": [
+            "ready",
+            "unavailable"
+          ],
+          "title": "Availability",
+          "type": "string"
+        },
+        "provenance": {
+          "$ref": "#/$defs/JsonMap"
+        },
+        "created_at": {
+          "title": "Created At",
+          "type": "string"
+        }
+      },
+      "required": [
+        "asset_version_id",
+        "asset_id",
+        "project_id",
+        "parent_version_id",
+        "content_hash",
+        "mime",
+        "width",
+        "height",
+        "role",
+        "provenance"
+      ],
+      "title": "AssetVersion",
+      "type": "object"
+    },
+    "AssistantMessage": {
+      "additionalProperties": false,
+      "description": "Represent one complete Assistant response and its Tool declarations.",
+      "properties": {
+        "message_id": {
+          "maxLength": 256,
+          "minLength": 1,
+          "title": "Message Id",
+          "type": "string"
+        },
+        "role": {
+          "const": "assistant",
+          "default": "assistant",
+          "title": "Role",
+          "type": "string"
+        },
+        "content": {
+          "anyOf": [
+            {
+              "maxLength": 100000,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Content"
+        },
+        "tool_calls": {
+          "default": [],
+          "items": {
+            "$ref": "#/$defs/ToolCall"
+          },
+          "title": "Tool Calls",
+          "type": "array"
+        },
+        "refusal": {
+          "anyOf": [
+            {
+              "maxLength": 100000,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Refusal"
+        }
+      },
+      "title": "AssistantMessage",
+      "type": "object"
+    },
+    "Binding": {
+      "maxLength": 160,
+      "pattern": "^(/[a-zA-Z0-9_-]+)+$",
+      "type": "string"
+    },
+    "Button": {
+      "additionalProperties": false,
+      "description": "Expose only supported user actions.",
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/Identifier"
+        },
+        "type": {
+          "const": "Button",
+          "title": "Type",
+          "type": "string"
+        },
+        "label": {
+          "$ref": "#/$defs/DisplayText"
+        },
+        "variant": {
+          "enum": [
+            "primary",
+            "secondary",
+            "ghost"
+          ],
+          "title": "Variant",
+          "type": "string"
+        },
+        "actionId": {
+          "$ref": "#/$defs/ActionId"
+        }
+      },
+      "required": [
+        "id",
+        "type",
+        "label",
+        "variant",
+        "actionId"
+      ],
+      "title": "Button",
+      "type": "object"
+    },
+    "ChoiceOption": {
+      "additionalProperties": false,
+      "description": "Give a choice a stable submitted value and a readable label.",
+      "properties": {
+        "value": {
+          "$ref": "#/$defs/OptionValue"
+        },
+        "label": {
+          "$ref": "#/$defs/DisplayText"
+        },
+        "description": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/DisplayText"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "recommended": {
+          "default": false,
+          "title": "Recommended",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "value",
+        "label"
+      ],
+      "title": "ChoiceOption",
+      "type": "object"
+    },
+    "ChoicePicker": {
+      "additionalProperties": false,
+      "description": "Select one or several options at a declared model path.",
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/Identifier"
+        },
+        "type": {
+          "const": "ChoicePicker",
+          "title": "Type",
+          "type": "string"
+        },
+        "label": {
+          "$ref": "#/$defs/DisplayText"
+        },
+        "description": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/DisplayText"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "selectionMode": {
+          "enum": [
+            "single",
+            "multiple"
+          ],
+          "title": "Selectionmode",
+          "type": "string"
+        },
+        "bind": {
+          "$ref": "#/$defs/Binding"
+        },
+        "required": {
+          "default": false,
+          "title": "Required",
+          "type": "boolean"
+        },
+        "allowCustom": {
+          "default": false,
+          "title": "Allowcustom",
+          "type": "boolean"
+        },
+        "customPlaceholder": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/DisplayText"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "options": {
+          "items": {
+            "$ref": "#/$defs/ChoiceOption"
+          },
+          "maxItems": 12,
+          "minItems": 1,
+          "title": "Options",
+          "type": "array"
+        }
+      },
+      "required": [
+        "id",
+        "type",
+        "label",
+        "selectionMode",
+        "bind",
+        "options"
+      ],
+      "title": "ChoicePicker",
+      "type": "object"
+    },
+    "Column": {
+      "additionalProperties": false,
+      "description": "Stack children vertically.",
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/Identifier"
+        },
+        "type": {
+          "const": "Column",
+          "title": "Type",
+          "type": "string"
+        },
+        "children": {
+          "items": {
+            "$ref": "#/$defs/Identifier"
+          },
+          "maxItems": 40,
+          "title": "Children",
+          "type": "array"
+        },
+        "gap": {
+          "default": "md",
+          "enum": [
+            "sm",
+            "md"
+          ],
+          "title": "Gap",
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "type",
+        "children"
+      ],
+      "title": "Column",
+      "type": "object"
+    },
+    "CompactionContextBlock": {
+      "additionalProperties": false,
+      "description": "Identify one block by its position in the original ordered ContextView.",
+      "properties": {
+        "index": {
+          "minimum": 0,
+          "title": "Index",
+          "type": "integer"
+        },
+        "kind": {
+          "minLength": 1,
+          "title": "Kind",
+          "type": "string"
+        },
+        "origin": {
+          "minLength": 1,
+          "title": "Origin",
+          "type": "string"
+        }
+      },
+      "required": [
+        "index",
+        "kind",
+        "origin"
+      ],
+      "title": "CompactionContextBlock",
+      "type": "object"
+    },
+    "CompactionStep": {
+      "additionalProperties": false,
+      "description": "Identify a historical Step using its Session sequence and original Run.",
+      "properties": {
+        "step_id": {
+          "minLength": 1,
+          "title": "Step Id",
+          "type": "string"
+        },
+        "run_id": {
+          "minLength": 1,
+          "title": "Run Id",
+          "type": "string"
+        },
+        "sequence": {
+          "minimum": 1,
+          "title": "Sequence",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "step_id",
+        "run_id",
+        "sequence"
+      ],
+      "title": "CompactionStep",
+      "type": "object"
+    },
+    "CompactionStrategy": {
+      "enum": [
+        "history_trim",
+        "rolling_summary",
+        "tool_result_reference",
+        "context_block_trim"
+      ],
+      "type": "string"
+    },
+    "CompactionSummary": {
+      "additionalProperties": false,
+      "description": "Expose real summary boundaries without claiming unknown prior coverage.\n\nThe cursor is a high-water mark, not a contiguous coverage interval.\nOnly added_steps describes exact coverage established by this attempt.",
+      "properties": {
+        "operation": {
+          "enum": [
+            "created",
+            "updated",
+            "reused"
+          ],
+          "title": "Operation",
+          "type": "string"
+        },
+        "previous_through_sequence": {
+          "anyOf": [
+            {
+              "minimum": 1,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Previous Through Sequence"
+        },
+        "through_sequence": {
+          "minimum": 1,
+          "title": "Through Sequence",
+          "type": "integer"
+        },
+        "added_steps": {
+          "items": {
+            "$ref": "#/$defs/CompactionStep"
+          },
+          "title": "Added Steps",
+          "type": "array"
+        }
+      },
+      "required": [
+        "operation",
+        "through_sequence",
+        "added_steps"
+      ],
+      "title": "CompactionSummary",
+      "type": "object"
+    },
+    "CompactionTokens": {
+      "additionalProperties": false,
+      "description": "Describe the measured request input, including unresolved image costs.",
+      "properties": {
+        "input_tokens": {
+          "minimum": 0,
+          "title": "Input Tokens",
+          "type": "integer"
+        },
+        "estimated": {
+          "title": "Estimated",
+          "type": "boolean"
+        },
+        "image_tokens": {
+          "anyOf": [
+            {
+              "minimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Image Tokens"
+        },
+        "unestimated_images": {
+          "minimum": 0,
+          "title": "Unestimated Images",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "input_tokens",
+        "estimated",
+        "unestimated_images"
+      ],
+      "title": "CompactionTokens",
+      "type": "object"
+    },
+    "CompactionTrigger": {
+      "enum": [
+        "compact_at_reached",
+        "context_window_exceeded"
+      ],
+      "type": "string"
+    },
+    "Component": {
+      "discriminator": {
+        "mapping": {
+          "AssetSlotPicker": "#/$defs/AssetSlotPicker",
+          "Button": "#/$defs/Button",
+          "ChoicePicker": "#/$defs/ChoicePicker",
+          "Column": "#/$defs/Column",
+          "Divider": "#/$defs/Divider",
+          "Row": "#/$defs/Row",
+          "Text": "#/$defs/Text",
+          "TextField": "#/$defs/TextField",
+          "Toggle": "#/$defs/Toggle"
+        },
+        "propertyName": "type"
+      },
+      "oneOf": [
+        {
+          "$ref": "#/$defs/Column"
+        },
+        {
+          "$ref": "#/$defs/Row"
+        },
+        {
+          "$ref": "#/$defs/Text"
+        },
+        {
+          "$ref": "#/$defs/Divider"
+        },
+        {
+          "$ref": "#/$defs/ChoicePicker"
+        },
+        {
+          "$ref": "#/$defs/TextField"
+        },
+        {
+          "$ref": "#/$defs/Toggle"
+        },
+        {
+          "$ref": "#/$defs/AssetSlotPicker"
+        },
+        {
+          "$ref": "#/$defs/Button"
+        }
+      ]
+    },
+    "ContextCompactionCancelledEvent": {
+      "additionalProperties": false,
+      "description": "Report interrupted work before propagating owner or deadline cancellation.",
+      "properties": {
+        "event_id": {
+          "minLength": 1,
+          "title": "Event Id",
+          "type": "string"
+        },
+        "kind": {
+          "const": "context.compaction.cancelled",
+          "default": "context.compaction.cancelled",
+          "title": "Kind",
+          "type": "string"
+        },
+        "timestamp": {
+          "format": "date-time",
+          "title": "Timestamp",
+          "type": "string"
+        },
+        "schema_version": {
+          "const": 1,
+          "default": 1,
+          "title": "Schema Version",
+          "type": "integer"
+        },
+        "run_id": {
+          "minLength": 1,
+          "title": "Run Id",
+          "type": "string"
+        },
+        "agent_name": {
+          "minLength": 1,
+          "title": "Agent Name",
+          "type": "string"
+        },
+        "step_id": {
+          "minLength": 1,
+          "title": "Step Id",
+          "type": "string"
+        },
+        "compaction_id": {
+          "minLength": 1,
+          "title": "Compaction Id",
+          "type": "string"
+        },
+        "parent_run_id": {
+          "anyOf": [
+            {
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Parent Run Id"
+        },
+        "trigger_reasons": {
+          "items": {
+            "$ref": "#/$defs/CompactionTrigger"
+          },
+          "minItems": 1,
+          "title": "Trigger Reasons",
+          "type": "array"
+        },
+        "compact_at": {
+          "exclusiveMinimum": 0,
+          "title": "Compact At",
+          "type": "integer"
+        },
+        "available_tokens": {
+          "exclusiveMinimum": 0,
+          "title": "Available Tokens",
+          "type": "integer"
+        },
+        "before": {
+          "$ref": "#/$defs/CompactionTokens"
+        },
+        "duration_ms": {
+          "minimum": 0,
+          "title": "Duration Ms",
+          "type": "number"
+        },
+        "strategies_attempted": {
+          "items": {
+            "$ref": "#/$defs/CompactionStrategy"
+          },
+          "title": "Strategies Attempted",
+          "type": "array"
+        },
+        "strategies_completed": {
+          "items": {
+            "$ref": "#/$defs/CompactionStrategy"
+          },
+          "title": "Strategies Completed",
+          "type": "array"
+        }
+      },
+      "required": [
+        "run_id",
+        "agent_name",
+        "step_id",
+        "compaction_id",
+        "trigger_reasons",
+        "compact_at",
+        "available_tokens",
+        "before",
+        "duration_ms",
+        "strategies_attempted",
+        "strategies_completed"
+      ],
+      "title": "ContextCompactionCancelledEvent",
+      "type": "object"
+    },
+    "ContextCompactionCompletedEvent": {
+      "additionalProperties": false,
+      "description": "Describe the final request view after successful compaction.",
+      "properties": {
+        "event_id": {
+          "minLength": 1,
+          "title": "Event Id",
+          "type": "string"
+        },
+        "kind": {
+          "const": "context.compaction.completed",
+          "default": "context.compaction.completed",
+          "title": "Kind",
+          "type": "string"
+        },
+        "timestamp": {
+          "format": "date-time",
+          "title": "Timestamp",
+          "type": "string"
+        },
+        "schema_version": {
+          "const": 1,
+          "default": 1,
+          "title": "Schema Version",
+          "type": "integer"
+        },
+        "run_id": {
+          "minLength": 1,
+          "title": "Run Id",
+          "type": "string"
+        },
+        "agent_name": {
+          "minLength": 1,
+          "title": "Agent Name",
+          "type": "string"
+        },
+        "step_id": {
+          "minLength": 1,
+          "title": "Step Id",
+          "type": "string"
+        },
+        "compaction_id": {
+          "minLength": 1,
+          "title": "Compaction Id",
+          "type": "string"
+        },
+        "parent_run_id": {
+          "anyOf": [
+            {
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Parent Run Id"
+        },
+        "trigger_reasons": {
+          "items": {
+            "$ref": "#/$defs/CompactionTrigger"
+          },
+          "minItems": 1,
+          "title": "Trigger Reasons",
+          "type": "array"
+        },
+        "compact_at": {
+          "exclusiveMinimum": 0,
+          "title": "Compact At",
+          "type": "integer"
+        },
+        "available_tokens": {
+          "exclusiveMinimum": 0,
+          "title": "Available Tokens",
+          "type": "integer"
+        },
+        "before": {
+          "$ref": "#/$defs/CompactionTokens"
+        },
+        "duration_ms": {
+          "minimum": 0,
+          "title": "Duration Ms",
+          "type": "number"
+        },
+        "strategies_attempted": {
+          "items": {
+            "$ref": "#/$defs/CompactionStrategy"
+          },
+          "title": "Strategies Attempted",
+          "type": "array"
+        },
+        "strategies_completed": {
+          "items": {
+            "$ref": "#/$defs/CompactionStrategy"
+          },
+          "title": "Strategies Completed",
+          "type": "array"
+        },
+        "after": {
+          "$ref": "#/$defs/CompactionTokens"
+        },
+        "summary": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/CompactionSummary"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "retained_steps": {
+          "items": {
+            "$ref": "#/$defs/CompactionStep"
+          },
+          "title": "Retained Steps",
+          "type": "array"
+        },
+        "omitted_steps": {
+          "items": {
+            "$ref": "#/$defs/CompactionStep"
+          },
+          "title": "Omitted Steps",
+          "type": "array"
+        },
+        "retained_context_blocks": {
+          "items": {
+            "$ref": "#/$defs/CompactionContextBlock"
+          },
+          "title": "Retained Context Blocks",
+          "type": "array"
+        },
+        "removed_context_blocks": {
+          "items": {
+            "$ref": "#/$defs/CompactionContextBlock"
+          },
+          "title": "Removed Context Blocks",
+          "type": "array"
+        },
+        "replaced_tool_result_ids": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Replaced Tool Result Ids",
+          "type": "array"
+        }
+      },
+      "required": [
+        "run_id",
+        "agent_name",
+        "step_id",
+        "compaction_id",
+        "trigger_reasons",
+        "compact_at",
+        "available_tokens",
+        "before",
+        "duration_ms",
+        "strategies_attempted",
+        "strategies_completed",
+        "after",
+        "summary",
+        "retained_steps",
+        "omitted_steps",
+        "retained_context_blocks",
+        "removed_context_blocks",
+        "replaced_tool_result_ids"
+      ],
+      "title": "ContextCompactionCompletedEvent",
+      "type": "object"
+    },
+    "ContextCompactionFailedEvent": {
+      "additionalProperties": false,
+      "description": "Report a failed attempt without inventing a final compacted request.",
+      "properties": {
+        "event_id": {
+          "minLength": 1,
+          "title": "Event Id",
+          "type": "string"
+        },
+        "kind": {
+          "const": "context.compaction.failed",
+          "default": "context.compaction.failed",
+          "title": "Kind",
+          "type": "string"
+        },
+        "timestamp": {
+          "format": "date-time",
+          "title": "Timestamp",
+          "type": "string"
+        },
+        "schema_version": {
+          "const": 1,
+          "default": 1,
+          "title": "Schema Version",
+          "type": "integer"
+        },
+        "run_id": {
+          "minLength": 1,
+          "title": "Run Id",
+          "type": "string"
+        },
+        "agent_name": {
+          "minLength": 1,
+          "title": "Agent Name",
+          "type": "string"
+        },
+        "step_id": {
+          "minLength": 1,
+          "title": "Step Id",
+          "type": "string"
+        },
+        "compaction_id": {
+          "minLength": 1,
+          "title": "Compaction Id",
+          "type": "string"
+        },
+        "parent_run_id": {
+          "anyOf": [
+            {
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Parent Run Id"
+        },
+        "trigger_reasons": {
+          "items": {
+            "$ref": "#/$defs/CompactionTrigger"
+          },
+          "minItems": 1,
+          "title": "Trigger Reasons",
+          "type": "array"
+        },
+        "compact_at": {
+          "exclusiveMinimum": 0,
+          "title": "Compact At",
+          "type": "integer"
+        },
+        "available_tokens": {
+          "exclusiveMinimum": 0,
+          "title": "Available Tokens",
+          "type": "integer"
+        },
+        "before": {
+          "$ref": "#/$defs/CompactionTokens"
+        },
+        "duration_ms": {
+          "minimum": 0,
+          "title": "Duration Ms",
+          "type": "number"
+        },
+        "strategies_attempted": {
+          "items": {
+            "$ref": "#/$defs/CompactionStrategy"
+          },
+          "title": "Strategies Attempted",
+          "type": "array"
+        },
+        "strategies_completed": {
+          "items": {
+            "$ref": "#/$defs/CompactionStrategy"
+          },
+          "title": "Strategies Completed",
+          "type": "array"
+        },
+        "error_code": {
+          "minLength": 1,
+          "title": "Error Code",
+          "type": "string"
+        },
+        "error_message": {
+          "minLength": 1,
+          "title": "Error Message",
+          "type": "string"
+        }
+      },
+      "required": [
+        "run_id",
+        "agent_name",
+        "step_id",
+        "compaction_id",
+        "trigger_reasons",
+        "compact_at",
+        "available_tokens",
+        "before",
+        "duration_ms",
+        "strategies_attempted",
+        "strategies_completed",
+        "error_code",
+        "error_message"
+      ],
+      "title": "ContextCompactionFailedEvent",
+      "type": "object"
+    },
+    "ContextCompactionStartedEvent": {
+      "additionalProperties": false,
+      "description": "Report admission immediately before actual compaction work begins.",
+      "properties": {
+        "event_id": {
+          "minLength": 1,
+          "title": "Event Id",
+          "type": "string"
+        },
+        "kind": {
+          "const": "context.compaction.started",
+          "default": "context.compaction.started",
+          "title": "Kind",
+          "type": "string"
+        },
+        "timestamp": {
+          "format": "date-time",
+          "title": "Timestamp",
+          "type": "string"
+        },
+        "schema_version": {
+          "const": 1,
+          "default": 1,
+          "title": "Schema Version",
+          "type": "integer"
+        },
+        "run_id": {
+          "minLength": 1,
+          "title": "Run Id",
+          "type": "string"
+        },
+        "agent_name": {
+          "minLength": 1,
+          "title": "Agent Name",
+          "type": "string"
+        },
+        "step_id": {
+          "minLength": 1,
+          "title": "Step Id",
+          "type": "string"
+        },
+        "compaction_id": {
+          "minLength": 1,
+          "title": "Compaction Id",
+          "type": "string"
+        },
+        "parent_run_id": {
+          "anyOf": [
+            {
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Parent Run Id"
+        },
+        "trigger_reasons": {
+          "items": {
+            "$ref": "#/$defs/CompactionTrigger"
+          },
+          "minItems": 1,
+          "title": "Trigger Reasons",
+          "type": "array"
+        },
+        "compact_at": {
+          "exclusiveMinimum": 0,
+          "title": "Compact At",
+          "type": "integer"
+        },
+        "available_tokens": {
+          "exclusiveMinimum": 0,
+          "title": "Available Tokens",
+          "type": "integer"
+        },
+        "before": {
+          "$ref": "#/$defs/CompactionTokens"
+        }
+      },
+      "required": [
+        "run_id",
+        "agent_name",
+        "step_id",
+        "compaction_id",
+        "trigger_reasons",
+        "compact_at",
+        "available_tokens",
+        "before"
+      ],
+      "title": "ContextCompactionStartedEvent",
+      "type": "object"
+    },
+    "Delivery": {
+      "additionalProperties": false,
+      "description": "Persist the coordinator's consolidated editable portfolio for one turn.",
+      "properties": {
+        "delivery_id": {
+          "$ref": "#/$defs/Identifier"
+        },
+        "project_id": {
+          "title": "Project Id",
+          "type": "string"
+        },
+        "execution_id": {
+          "$ref": "#/$defs/Identifier"
+        },
+        "title": {
+          "$ref": "#/$defs/NonBlank"
+        },
+        "revision": {
+          "default": 1,
+          "minimum": 1,
+          "title": "Revision",
+          "type": "integer"
+        },
+        "publication_format": {
+          "anyOf": [
+            {
+              "const": "plain",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Publication Format"
+        },
+        "publication_text": {
+          "default": "",
+          "maxLength": 20000,
+          "title": "Publication Text",
+          "type": "string"
+        },
+        "artworks": {
+          "items": {
+            "$ref": "#/$defs/Artwork"
+          },
+          "maxItems": 24,
+          "title": "Artworks",
+          "type": "array"
+        },
+        "edited_by_user": {
+          "default": false,
+          "title": "Edited By User",
+          "type": "boolean"
+        },
+        "created_at": {
+          "title": "Created At",
+          "type": "string"
+        }
+      },
+      "required": [
+        "delivery_id",
+        "project_id",
+        "execution_id",
+        "title"
+      ],
+      "title": "Delivery",
+      "type": "object"
+    },
+    "DisplayText": {
+      "maxLength": 300,
+      "minLength": 1,
+      "type": "string"
+    },
+    "Divider": {
+      "additionalProperties": false,
+      "description": "Separate groups within a surface.",
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/Identifier"
+        },
+        "type": {
+          "const": "Divider",
+          "title": "Type",
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "type"
+      ],
+      "title": "Divider",
+      "type": "object"
+    },
+    "EntityChange_Literal__a2ui_surface___A2UISurface_": {
+      "additionalProperties": false,
+      "properties": {
+        "source": {
+          "const": "product",
+          "default": "product",
+          "title": "Source",
+          "type": "string"
+        },
+        "sequence": {
+          "minimum": 1,
+          "title": "Sequence",
+          "type": "integer"
+        },
+        "project_id": {
+          "title": "Project Id",
+          "type": "string"
+        },
+        "type": {
+          "title": "Type",
+          "type": "string"
+        },
+        "entity_id": {
+          "title": "Entity Id",
+          "type": "string"
+        },
+        "revision": {
+          "title": "Revision",
+          "type": "integer"
+        },
+        "entity_kind": {
+          "const": "a2ui_surface",
+          "title": "Entity Kind",
+          "type": "string"
+        },
+        "entity": {
+          "$ref": "#/$defs/A2UISurface"
+        },
+        "project": {
+          "$ref": "#/$defs/Project"
+        }
+      },
+      "required": [
+        "sequence",
+        "project_id",
+        "type",
+        "entity_id",
+        "revision",
+        "entity_kind",
+        "entity",
+        "project"
+      ],
+      "title": "EntityChange[Literal['a2ui_surface'], A2UISurface]",
+      "type": "object"
+    },
+    "EntityChange_Literal__agent_task___AgentTask_": {
+      "additionalProperties": false,
+      "properties": {
+        "source": {
+          "const": "product",
+          "default": "product",
+          "title": "Source",
+          "type": "string"
+        },
+        "sequence": {
+          "minimum": 1,
+          "title": "Sequence",
+          "type": "integer"
+        },
+        "project_id": {
+          "title": "Project Id",
+          "type": "string"
+        },
+        "type": {
+          "title": "Type",
+          "type": "string"
+        },
+        "entity_id": {
+          "title": "Entity Id",
+          "type": "string"
+        },
+        "revision": {
+          "title": "Revision",
+          "type": "integer"
+        },
+        "entity_kind": {
+          "const": "agent_task",
+          "title": "Entity Kind",
+          "type": "string"
+        },
+        "entity": {
+          "$ref": "#/$defs/AgentTask"
+        },
+        "project": {
+          "$ref": "#/$defs/Project"
+        }
+      },
+      "required": [
+        "sequence",
+        "project_id",
+        "type",
+        "entity_id",
+        "revision",
+        "entity_kind",
+        "entity",
+        "project"
+      ],
+      "title": "EntityChange[Literal['agent_task'], AgentTask]",
+      "type": "object"
+    },
+    "EntityChange_Literal__annotation_set___AnnotationSet_": {
+      "additionalProperties": false,
+      "properties": {
+        "source": {
+          "const": "product",
+          "default": "product",
+          "title": "Source",
+          "type": "string"
+        },
+        "sequence": {
+          "minimum": 1,
+          "title": "Sequence",
+          "type": "integer"
+        },
+        "project_id": {
+          "title": "Project Id",
+          "type": "string"
+        },
+        "type": {
+          "title": "Type",
+          "type": "string"
+        },
+        "entity_id": {
+          "title": "Entity Id",
+          "type": "string"
+        },
+        "revision": {
+          "title": "Revision",
+          "type": "integer"
+        },
+        "entity_kind": {
+          "const": "annotation_set",
+          "title": "Entity Kind",
+          "type": "string"
+        },
+        "entity": {
+          "$ref": "#/$defs/AnnotationSet"
+        },
+        "project": {
+          "$ref": "#/$defs/Project"
+        }
+      },
+      "required": [
+        "sequence",
+        "project_id",
+        "type",
+        "entity_id",
+        "revision",
+        "entity_kind",
+        "entity",
+        "project"
+      ],
+      "title": "EntityChange[Literal['annotation_set'], AnnotationSet]",
+      "type": "object"
+    },
+    "EntityChange_Literal__asset_selection___AssetSelection_": {
+      "additionalProperties": false,
+      "properties": {
+        "source": {
+          "const": "product",
+          "default": "product",
+          "title": "Source",
+          "type": "string"
+        },
+        "sequence": {
+          "minimum": 1,
+          "title": "Sequence",
+          "type": "integer"
+        },
+        "project_id": {
+          "title": "Project Id",
+          "type": "string"
+        },
+        "type": {
+          "title": "Type",
+          "type": "string"
+        },
+        "entity_id": {
+          "title": "Entity Id",
+          "type": "string"
+        },
+        "revision": {
+          "title": "Revision",
+          "type": "integer"
+        },
+        "entity_kind": {
+          "const": "asset_selection",
+          "title": "Entity Kind",
+          "type": "string"
+        },
+        "entity": {
+          "$ref": "#/$defs/AssetSelection"
+        },
+        "project": {
+          "$ref": "#/$defs/Project"
+        }
+      },
+      "required": [
+        "sequence",
+        "project_id",
+        "type",
+        "entity_id",
+        "revision",
+        "entity_kind",
+        "entity",
+        "project"
+      ],
+      "title": "EntityChange[Literal['asset_selection'], AssetSelection]",
+      "type": "object"
+    },
+    "EntityChange_Literal__asset_version___AssetVersion_": {
+      "additionalProperties": false,
+      "properties": {
+        "source": {
+          "const": "product",
+          "default": "product",
+          "title": "Source",
+          "type": "string"
+        },
+        "sequence": {
+          "minimum": 1,
+          "title": "Sequence",
+          "type": "integer"
+        },
+        "project_id": {
+          "title": "Project Id",
+          "type": "string"
+        },
+        "type": {
+          "title": "Type",
+          "type": "string"
+        },
+        "entity_id": {
+          "title": "Entity Id",
+          "type": "string"
+        },
+        "revision": {
+          "title": "Revision",
+          "type": "integer"
+        },
+        "entity_kind": {
+          "const": "asset_version",
+          "title": "Entity Kind",
+          "type": "string"
+        },
+        "entity": {
+          "$ref": "#/$defs/AssetVersion"
+        },
+        "project": {
+          "$ref": "#/$defs/Project"
+        }
+      },
+      "required": [
+        "sequence",
+        "project_id",
+        "type",
+        "entity_id",
+        "revision",
+        "entity_kind",
+        "entity",
+        "project"
+      ],
+      "title": "EntityChange[Literal['asset_version'], AssetVersion]",
+      "type": "object"
+    },
+    "EntityChange_Literal__delivery___Delivery_": {
+      "additionalProperties": false,
+      "properties": {
+        "source": {
+          "const": "product",
+          "default": "product",
+          "title": "Source",
+          "type": "string"
+        },
+        "sequence": {
+          "minimum": 1,
+          "title": "Sequence",
+          "type": "integer"
+        },
+        "project_id": {
+          "title": "Project Id",
+          "type": "string"
+        },
+        "type": {
+          "title": "Type",
+          "type": "string"
+        },
+        "entity_id": {
+          "title": "Entity Id",
+          "type": "string"
+        },
+        "revision": {
+          "title": "Revision",
+          "type": "integer"
+        },
+        "entity_kind": {
+          "const": "delivery",
+          "title": "Entity Kind",
+          "type": "string"
+        },
+        "entity": {
+          "$ref": "#/$defs/Delivery"
+        },
+        "project": {
+          "$ref": "#/$defs/Project"
+        }
+      },
+      "required": [
+        "sequence",
+        "project_id",
+        "type",
+        "entity_id",
+        "revision",
+        "entity_kind",
+        "entity",
+        "project"
+      ],
+      "title": "EntityChange[Literal['delivery'], Delivery]",
+      "type": "object"
+    },
+    "EntityChange_Literal__execution___Execution_": {
+      "additionalProperties": false,
+      "properties": {
+        "source": {
+          "const": "product",
+          "default": "product",
+          "title": "Source",
+          "type": "string"
+        },
+        "sequence": {
+          "minimum": 1,
+          "title": "Sequence",
+          "type": "integer"
+        },
+        "project_id": {
+          "title": "Project Id",
+          "type": "string"
+        },
+        "type": {
+          "title": "Type",
+          "type": "string"
+        },
+        "entity_id": {
+          "title": "Entity Id",
+          "type": "string"
+        },
+        "revision": {
+          "title": "Revision",
+          "type": "integer"
+        },
+        "entity_kind": {
+          "const": "execution",
+          "title": "Entity Kind",
+          "type": "string"
+        },
+        "entity": {
+          "$ref": "#/$defs/Execution"
+        },
+        "project": {
+          "$ref": "#/$defs/Project"
+        }
+      },
+      "required": [
+        "sequence",
+        "project_id",
+        "type",
+        "entity_id",
+        "revision",
+        "entity_kind",
+        "entity",
+        "project"
+      ],
+      "title": "EntityChange[Literal['execution'], Execution]",
+      "type": "object"
+    },
+    "EntityChange_Literal__export_archive___ExportArchive_": {
+      "additionalProperties": false,
+      "properties": {
+        "source": {
+          "const": "product",
+          "default": "product",
+          "title": "Source",
+          "type": "string"
+        },
+        "sequence": {
+          "minimum": 1,
+          "title": "Sequence",
+          "type": "integer"
+        },
+        "project_id": {
+          "title": "Project Id",
+          "type": "string"
+        },
+        "type": {
+          "title": "Type",
+          "type": "string"
+        },
+        "entity_id": {
+          "title": "Entity Id",
+          "type": "string"
+        },
+        "revision": {
+          "title": "Revision",
+          "type": "integer"
+        },
+        "entity_kind": {
+          "const": "export_archive",
+          "title": "Entity Kind",
+          "type": "string"
+        },
+        "entity": {
+          "$ref": "#/$defs/ExportArchive"
+        },
+        "project": {
+          "$ref": "#/$defs/Project"
+        }
+      },
+      "required": [
+        "sequence",
+        "project_id",
+        "type",
+        "entity_id",
+        "revision",
+        "entity_kind",
+        "entity",
+        "project"
+      ],
+      "title": "EntityChange[Literal['export_archive'], ExportArchive]",
+      "type": "object"
+    },
+    "EntityChange_Literal__message___Message_": {
+      "additionalProperties": false,
+      "properties": {
+        "source": {
+          "const": "product",
+          "default": "product",
+          "title": "Source",
+          "type": "string"
+        },
+        "sequence": {
+          "minimum": 1,
+          "title": "Sequence",
+          "type": "integer"
+        },
+        "project_id": {
+          "title": "Project Id",
+          "type": "string"
+        },
+        "type": {
+          "title": "Type",
+          "type": "string"
+        },
+        "entity_id": {
+          "title": "Entity Id",
+          "type": "string"
+        },
+        "revision": {
+          "title": "Revision",
+          "type": "integer"
+        },
+        "entity_kind": {
+          "const": "message",
+          "title": "Entity Kind",
+          "type": "string"
+        },
+        "entity": {
+          "$ref": "#/$defs/Message"
+        },
+        "project": {
+          "$ref": "#/$defs/Project"
+        }
+      },
+      "required": [
+        "sequence",
+        "project_id",
+        "type",
+        "entity_id",
+        "revision",
+        "entity_kind",
+        "entity",
+        "project"
+      ],
+      "title": "EntityChange[Literal['message'], Message]",
+      "type": "object"
+    },
+    "EntityChange_Literal__product_revision___ProductRevision_": {
+      "additionalProperties": false,
+      "properties": {
+        "source": {
+          "const": "product",
+          "default": "product",
+          "title": "Source",
+          "type": "string"
+        },
+        "sequence": {
+          "minimum": 1,
+          "title": "Sequence",
+          "type": "integer"
+        },
+        "project_id": {
+          "title": "Project Id",
+          "type": "string"
+        },
+        "type": {
+          "title": "Type",
+          "type": "string"
+        },
+        "entity_id": {
+          "title": "Entity Id",
+          "type": "string"
+        },
+        "revision": {
+          "title": "Revision",
+          "type": "integer"
+        },
+        "entity_kind": {
+          "const": "product_revision",
+          "title": "Entity Kind",
+          "type": "string"
+        },
+        "entity": {
+          "$ref": "#/$defs/ProductRevision"
+        },
+        "project": {
+          "$ref": "#/$defs/Project"
+        }
+      },
+      "required": [
+        "sequence",
+        "project_id",
+        "type",
+        "entity_id",
+        "revision",
+        "entity_kind",
+        "entity",
+        "project"
+      ],
+      "title": "EntityChange[Literal['product_revision'], ProductRevision]",
+      "type": "object"
+    },
+    "EntityChange_Literal__project___Project_": {
+      "additionalProperties": false,
+      "properties": {
+        "source": {
+          "const": "product",
+          "default": "product",
+          "title": "Source",
+          "type": "string"
+        },
+        "sequence": {
+          "minimum": 1,
+          "title": "Sequence",
+          "type": "integer"
+        },
+        "project_id": {
+          "title": "Project Id",
+          "type": "string"
+        },
+        "type": {
+          "title": "Type",
+          "type": "string"
+        },
+        "entity_id": {
+          "title": "Entity Id",
+          "type": "string"
+        },
+        "revision": {
+          "title": "Revision",
+          "type": "integer"
+        },
+        "entity_kind": {
+          "const": "project",
+          "title": "Entity Kind",
+          "type": "string"
+        },
+        "entity": {
+          "$ref": "#/$defs/Project"
+        },
+        "project": {
+          "$ref": "#/$defs/Project"
+        }
+      },
+      "required": [
+        "sequence",
+        "project_id",
+        "type",
+        "entity_id",
+        "revision",
+        "entity_kind",
+        "entity",
+        "project"
+      ],
+      "title": "EntityChange[Literal['project'], Project]",
+      "type": "object"
+    },
+    "EntityChange_Literal__project_setup___ProjectSetup_": {
+      "additionalProperties": false,
+      "properties": {
+        "source": {
+          "const": "product",
+          "default": "product",
+          "title": "Source",
+          "type": "string"
+        },
+        "sequence": {
+          "minimum": 1,
+          "title": "Sequence",
+          "type": "integer"
+        },
+        "project_id": {
+          "title": "Project Id",
+          "type": "string"
+        },
+        "type": {
+          "title": "Type",
+          "type": "string"
+        },
+        "entity_id": {
+          "title": "Entity Id",
+          "type": "string"
+        },
+        "revision": {
+          "title": "Revision",
+          "type": "integer"
+        },
+        "entity_kind": {
+          "const": "project_setup",
+          "title": "Entity Kind",
+          "type": "string"
+        },
+        "entity": {
+          "$ref": "#/$defs/ProjectSetup"
+        },
+        "project": {
+          "$ref": "#/$defs/Project"
+        }
+      },
+      "required": [
+        "sequence",
+        "project_id",
+        "type",
+        "entity_id",
+        "revision",
+        "entity_kind",
+        "entity",
+        "project"
+      ],
+      "title": "EntityChange[Literal['project_setup'], ProjectSetup]",
+      "type": "object"
+    },
+    "Execution": {
+      "additionalProperties": false,
+      "description": "Own a durable conversation invocation with frozen product input.",
+      "properties": {
+        "execution_id": {
+          "title": "Execution Id",
+          "type": "string"
+        },
+        "project_id": {
+          "title": "Project Id",
+          "type": "string"
+        },
+        "kind": {
+          "const": "conversation",
+          "default": "conversation",
+          "title": "Kind",
+          "type": "string"
+        },
+        "state": {
+          "$ref": "#/$defs/ExecutionState",
+          "default": "queued"
+        },
+        "revision": {
+          "default": 1,
+          "minimum": 1,
+          "title": "Revision",
+          "type": "integer"
+        },
+        "message_id": {
+          "title": "Message Id",
+          "type": "string"
+        },
+        "input_snapshot": {
+          "$ref": "#/$defs/JsonMap"
+        },
+        "invocation_id": {
+          "title": "Invocation Id",
+          "type": "string"
+        },
+        "run_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Run Id"
+        },
+        "reason": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Reason"
+        },
+        "usage": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/JsonMap"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "model_configuration_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Model Configuration Id"
+        },
+        "model_binding_fingerprint": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Model Binding Fingerprint"
+        },
+        "vision_configuration_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Vision Configuration Id"
+        },
+        "vision_binding_fingerprint": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Vision Binding Fingerprint"
+        },
+        "image_configuration_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Image Configuration Id"
+        },
+        "image_binding_fingerprint": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Image Binding Fingerprint"
+        },
+        "created_at": {
+          "title": "Created At",
+          "type": "string"
+        }
+      },
+      "required": [
+        "execution_id",
+        "project_id",
+        "message_id",
+        "input_snapshot",
+        "invocation_id"
+      ],
+      "title": "Execution",
+      "type": "object"
+    },
+    "ExecutionState": {
+      "enum": [
+        "queued",
+        "running",
+        "waiting_input",
+        "waiting_children",
+        "blocked",
+        "cancelling",
+        "succeeded",
+        "partial",
+        "failed",
+        "cancelled"
+      ],
+      "type": "string"
+    },
+    "ExportArchive": {
+      "additionalProperties": false,
+      "description": "Freeze a downloadable archive and its exact source version manifest.",
+      "properties": {
+        "export_id": {
+          "title": "Export Id",
+          "type": "string"
+        },
+        "project_id": {
+          "title": "Project Id",
+          "type": "string"
+        },
+        "asset_version_ids": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Asset Version Ids",
+          "type": "array"
+        },
+        "task_ids": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Task Ids",
+          "type": "array"
+        },
+        "execution_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Execution Id"
+        },
+        "content_hash": {
+          "pattern": "^[0-9a-f]{64}$",
+          "title": "Content Hash",
+          "type": "string"
+        },
+        "created_at": {
+          "title": "Created At",
+          "type": "string"
+        }
+      },
+      "required": [
+        "export_id",
+        "project_id",
+        "asset_version_ids",
+        "content_hash"
+      ],
+      "title": "ExportArchive",
+      "type": "object"
+    },
+    "Fact": {
+      "additionalProperties": false,
+      "description": "Keep a user-confirmed product claim together with its source.",
+      "properties": {
+        "name": {
+          "$ref": "#/$defs/NonBlank"
+        },
+        "value": {
+          "maxLength": 2000,
+          "minLength": 1,
+          "title": "Value",
+          "type": "string"
+        },
+        "source": {
+          "maxLength": 1000,
+          "minLength": 1,
+          "title": "Source",
+          "type": "string"
+        }
+      },
+      "required": [
+        "name",
+        "value",
+        "source"
+      ],
+      "title": "Fact",
+      "type": "object"
+    },
+    "HandoffCompletedEvent": {
+      "additionalProperties": false,
+      "description": "Report completion of an in-Run Agent handoff.",
+      "properties": {
+        "event_id": {
+          "minLength": 1,
+          "title": "Event Id",
+          "type": "string"
+        },
+        "kind": {
+          "const": "handoff.completed",
+          "default": "handoff.completed",
+          "title": "Kind",
+          "type": "string"
+        },
+        "timestamp": {
+          "format": "date-time",
+          "title": "Timestamp",
+          "type": "string"
+        },
+        "schema_version": {
+          "const": 1,
+          "default": 1,
+          "title": "Schema Version",
+          "type": "integer"
+        },
+        "run_id": {
+          "minLength": 1,
+          "title": "Run Id",
+          "type": "string"
+        },
+        "source_agent": {
+          "minLength": 1,
+          "title": "Source Agent",
+          "type": "string"
+        },
+        "target_agent": {
+          "minLength": 1,
+          "title": "Target Agent",
+          "type": "string"
+        },
+        "call_id": {
+          "minLength": 1,
+          "title": "Call Id",
+          "type": "string"
+        },
+        "transition_id": {
+          "minLength": 1,
+          "title": "Transition Id",
+          "type": "string"
+        }
+      },
+      "required": [
+        "run_id",
+        "source_agent",
+        "target_agent",
+        "call_id",
+        "transition_id"
+      ],
+      "title": "HandoffCompletedEvent",
+      "type": "object"
+    },
+    "HandoffStartedEvent": {
+      "additionalProperties": false,
+      "description": "Report the start of an in-Run Agent handoff.",
+      "properties": {
+        "event_id": {
+          "minLength": 1,
+          "title": "Event Id",
+          "type": "string"
+        },
+        "kind": {
+          "const": "handoff.started",
+          "default": "handoff.started",
+          "title": "Kind",
+          "type": "string"
+        },
+        "timestamp": {
+          "format": "date-time",
+          "title": "Timestamp",
+          "type": "string"
+        },
+        "schema_version": {
+          "const": 1,
+          "default": 1,
+          "title": "Schema Version",
+          "type": "integer"
+        },
+        "run_id": {
+          "minLength": 1,
+          "title": "Run Id",
+          "type": "string"
+        },
+        "source_agent": {
+          "minLength": 1,
+          "title": "Source Agent",
+          "type": "string"
+        },
+        "target_agent": {
+          "minLength": 1,
+          "title": "Target Agent",
+          "type": "string"
+        },
+        "call_id": {
+          "minLength": 1,
+          "title": "Call Id",
+          "type": "string"
+        }
+      },
+      "required": [
+        "run_id",
+        "source_agent",
+        "target_agent",
+        "call_id"
+      ],
+      "title": "HandoffStartedEvent",
+      "type": "object"
+    },
+    "Identifier": {
+      "pattern": "^[a-zA-Z0-9_-]{1,128}$",
+      "type": "string"
+    },
+    "ImageBlock": {
+      "additionalProperties": false,
+      "description": "Carry a stable image reference in an ordered user message.",
+      "properties": {
+        "type": {
+          "const": "image",
+          "default": "image",
+          "title": "Type",
+          "type": "string"
+        },
+        "image": {
+          "$ref": "#/$defs/ImageReference"
+        }
+      },
+      "required": [
+        "image"
+      ],
+      "title": "ImageBlock",
+      "type": "object"
+    },
+    "ImageMime": {
+      "enum": [
+        "image/png",
+        "image/jpeg",
+        "image/webp"
+      ],
+      "type": "string"
+    },
+    "ImageNote": {
+      "additionalProperties": false,
+      "description": "Bind a modification request to normalized image coordinates.",
+      "properties": {
+        "note_id": {
+          "$ref": "#/$defs/Identifier"
+        },
+        "kind": {
+          "enum": [
+            "point",
+            "rectangle"
+          ],
+          "title": "Kind",
+          "type": "string"
+        },
+        "x": {
+          "maximum": 1,
+          "minimum": 0,
+          "title": "X",
+          "type": "number"
+        },
+        "y": {
+          "maximum": 1,
+          "minimum": 0,
+          "title": "Y",
+          "type": "number"
+        },
+        "width": {
+          "anyOf": [
+            {
+              "exclusiveMinimum": 0,
+              "maximum": 1,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Width"
+        },
+        "height": {
+          "anyOf": [
+            {
+              "exclusiveMinimum": 0,
+              "maximum": 1,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Height"
+        },
+        "text": {
+          "maxLength": 2000,
+          "minLength": 1,
+          "title": "Text",
+          "type": "string"
+        }
+      },
+      "required": [
+        "note_id",
+        "kind",
+        "x",
+        "y",
+        "text"
+      ],
+      "title": "ImageNote",
+      "type": "object"
+    },
+    "ImageReference": {
+      "additionalProperties": false,
+      "description": "Identify immutable host-owned image content without storing transport data.",
+      "properties": {
+        "reference": {
+          "maxLength": 2048,
+          "minLength": 1,
+          "title": "Reference",
+          "type": "string"
+        },
+        "sha256": {
+          "pattern": "^[0-9a-f]{64}$",
+          "title": "Sha256",
+          "type": "string"
+        },
+        "mime": {
+          "enum": [
+            "image/png",
+            "image/jpeg",
+            "image/webp",
+            "image/gif"
+          ],
+          "title": "Mime",
+          "type": "string"
+        },
+        "width": {
+          "exclusiveMinimum": 0,
+          "title": "Width",
+          "type": "integer"
+        },
+        "height": {
+          "exclusiveMinimum": 0,
+          "title": "Height",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "reference",
+        "sha256",
+        "mime",
+        "width",
+        "height"
+      ],
+      "title": "ImageReference",
+      "type": "object"
+    },
+    "JsonMap": {
+      "additionalProperties": {
+        "$ref": "#/$defs/JsonValue"
+      },
+      "type": "object"
+    },
+    "JsonValue": {},
+    "Message": {
+      "additionalProperties": false,
+      "description": "Keep formal chat order independent of product event order.",
+      "properties": {
+        "message_id": {
+          "title": "Message Id",
+          "type": "string"
+        },
+        "project_id": {
+          "title": "Project Id",
+          "type": "string"
+        },
+        "chat_sequence": {
+          "minimum": 1,
+          "title": "Chat Sequence",
+          "type": "integer"
+        },
+        "role": {
+          "enum": [
+            "user",
+            "assistant"
+          ],
+          "title": "Role",
+          "type": "string"
+        },
+        "text": {
+          "title": "Text",
+          "type": "string"
+        },
+        "attachment_version_ids": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Attachment Version Ids",
+          "type": "array"
+        },
+        "execution_id": {
+          "title": "Execution Id",
+          "type": "string"
+        },
+        "referenced_task_ids": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Referenced Task Ids",
+          "type": "array"
+        },
+        "annotation_references": {
+          "items": {
+            "$ref": "#/$defs/AnnotationSet"
+          },
+          "title": "Annotation References",
+          "type": "array"
+        },
+        "a2ui_submission": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/SurfaceSubmission"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "created_at": {
+          "title": "Created At",
+          "type": "string"
+        }
+      },
+      "required": [
+        "message_id",
+        "project_id",
+        "chat_sequence",
+        "role",
+        "text",
+        "attachment_version_ids",
+        "execution_id"
+      ],
+      "title": "Message",
+      "type": "object"
+    },
+    "MessageAbortedEvent": {
+      "additionalProperties": false,
+      "description": "Tell consumers that an incomplete streamed message has terminated.",
+      "properties": {
+        "event_id": {
+          "minLength": 1,
+          "title": "Event Id",
+          "type": "string"
+        },
+        "kind": {
+          "const": "message.aborted",
+          "default": "message.aborted",
+          "title": "Kind",
+          "type": "string"
+        },
+        "timestamp": {
+          "format": "date-time",
+          "title": "Timestamp",
+          "type": "string"
+        },
+        "schema_version": {
+          "const": 1,
+          "default": 1,
+          "title": "Schema Version",
+          "type": "integer"
+        },
+        "run_id": {
+          "minLength": 1,
+          "title": "Run Id",
+          "type": "string"
+        },
+        "agent_name": {
+          "minLength": 1,
+          "title": "Agent Name",
+          "type": "string"
+        },
+        "step_id": {
+          "minLength": 1,
+          "title": "Step Id",
+          "type": "string"
+        },
+        "message_id": {
+          "minLength": 1,
+          "title": "Message Id",
+          "type": "string"
+        },
+        "reason": {
+          "enum": [
+            "failed",
+            "cancelled",
+            "timed_out"
+          ],
+          "title": "Reason",
+          "type": "string"
+        }
+      },
+      "required": [
+        "run_id",
+        "agent_name",
+        "step_id",
+        "message_id",
+        "reason"
+      ],
+      "title": "MessageAbortedEvent",
+      "type": "object"
+    },
+    "MessageCompletedEvent": {
+      "additionalProperties": false,
+      "description": "Carry the final accepted snapshot of one message.",
+      "properties": {
+        "event_id": {
+          "minLength": 1,
+          "title": "Event Id",
+          "type": "string"
+        },
+        "kind": {
+          "const": "message.completed",
+          "default": "message.completed",
+          "title": "Kind",
+          "type": "string"
+        },
+        "timestamp": {
+          "format": "date-time",
+          "title": "Timestamp",
+          "type": "string"
+        },
+        "schema_version": {
+          "const": 1,
+          "default": 1,
+          "title": "Schema Version",
+          "type": "integer"
+        },
+        "run_id": {
+          "minLength": 1,
+          "title": "Run Id",
+          "type": "string"
+        },
+        "agent_name": {
+          "minLength": 1,
+          "title": "Agent Name",
+          "type": "string"
+        },
+        "step_id": {
+          "minLength": 1,
+          "title": "Step Id",
+          "type": "string"
+        },
+        "message": {
+          "discriminator": {
+            "mapping": {
+              "assistant": "#/$defs/AssistantMessage",
+              "system": "#/$defs/SystemMessage",
+              "tool": "#/$defs/ToolMessage",
+              "user": "#/$defs/UserMessage"
+            },
+            "propertyName": "role"
+          },
+          "oneOf": [
+            {
+              "$ref": "#/$defs/SystemMessage"
+            },
+            {
+              "$ref": "#/$defs/UserMessage"
+            },
+            {
+              "$ref": "#/$defs/AssistantMessage"
+            },
+            {
+              "$ref": "#/$defs/ToolMessage"
+            }
+          ],
+          "title": "Message"
+        }
+      },
+      "required": [
+        "run_id",
+        "agent_name",
+        "step_id",
+        "message"
+      ],
+      "title": "MessageCompletedEvent",
+      "type": "object"
+    },
+    "MessageRefusalDeltaEvent": {
+      "additionalProperties": false,
+      "description": "Carry one Provider refusal fragment.",
+      "properties": {
+        "event_id": {
+          "minLength": 1,
+          "title": "Event Id",
+          "type": "string"
+        },
+        "kind": {
+          "const": "message.refusal.delta",
+          "default": "message.refusal.delta",
+          "title": "Kind",
+          "type": "string"
+        },
+        "timestamp": {
+          "format": "date-time",
+          "title": "Timestamp",
+          "type": "string"
+        },
+        "schema_version": {
+          "const": 1,
+          "default": 1,
+          "title": "Schema Version",
+          "type": "integer"
+        },
+        "run_id": {
+          "minLength": 1,
+          "title": "Run Id",
+          "type": "string"
+        },
+        "agent_name": {
+          "minLength": 1,
+          "title": "Agent Name",
+          "type": "string"
+        },
+        "step_id": {
+          "minLength": 1,
+          "title": "Step Id",
+          "type": "string"
+        },
+        "message_id": {
+          "minLength": 1,
+          "title": "Message Id",
+          "type": "string"
+        },
+        "delta": {
+          "minLength": 1,
+          "title": "Delta",
+          "type": "string"
+        }
+      },
+      "required": [
+        "run_id",
+        "agent_name",
+        "step_id",
+        "message_id",
+        "delta"
+      ],
+      "title": "MessageRefusalDeltaEvent",
+      "type": "object"
+    },
+    "MessageStartedEvent": {
+      "additionalProperties": false,
+      "description": "Declare a message whose streamed content is beginning.",
+      "properties": {
+        "event_id": {
+          "minLength": 1,
+          "title": "Event Id",
+          "type": "string"
+        },
+        "kind": {
+          "const": "message.started",
+          "default": "message.started",
+          "title": "Kind",
+          "type": "string"
+        },
+        "timestamp": {
+          "format": "date-time",
+          "title": "Timestamp",
+          "type": "string"
+        },
+        "schema_version": {
+          "const": 1,
+          "default": 1,
+          "title": "Schema Version",
+          "type": "integer"
+        },
+        "run_id": {
+          "minLength": 1,
+          "title": "Run Id",
+          "type": "string"
+        },
+        "agent_name": {
+          "minLength": 1,
+          "title": "Agent Name",
+          "type": "string"
+        },
+        "step_id": {
+          "minLength": 1,
+          "title": "Step Id",
+          "type": "string"
+        },
+        "message_id": {
+          "minLength": 1,
+          "title": "Message Id",
+          "type": "string"
+        },
+        "role": {
+          "enum": [
+            "system",
+            "user",
+            "assistant",
+            "tool"
+          ],
+          "title": "Role",
+          "type": "string"
+        }
+      },
+      "required": [
+        "run_id",
+        "agent_name",
+        "step_id",
+        "message_id",
+        "role"
+      ],
+      "title": "MessageStartedEvent",
+      "type": "object"
+    },
+    "MessageTextDeltaEvent": {
+      "additionalProperties": false,
+      "description": "Carry one actual Assistant text fragment.",
+      "properties": {
+        "event_id": {
+          "minLength": 1,
+          "title": "Event Id",
+          "type": "string"
+        },
+        "kind": {
+          "const": "message.text.delta",
+          "default": "message.text.delta",
+          "title": "Kind",
+          "type": "string"
+        },
+        "timestamp": {
+          "format": "date-time",
+          "title": "Timestamp",
+          "type": "string"
+        },
+        "schema_version": {
+          "const": 1,
+          "default": 1,
+          "title": "Schema Version",
+          "type": "integer"
+        },
+        "run_id": {
+          "minLength": 1,
+          "title": "Run Id",
+          "type": "string"
+        },
+        "agent_name": {
+          "minLength": 1,
+          "title": "Agent Name",
+          "type": "string"
+        },
+        "step_id": {
+          "minLength": 1,
+          "title": "Step Id",
+          "type": "string"
+        },
+        "message_id": {
+          "minLength": 1,
+          "title": "Message Id",
+          "type": "string"
+        },
+        "delta": {
+          "minLength": 1,
+          "title": "Delta",
+          "type": "string"
+        }
+      },
+      "required": [
+        "run_id",
+        "agent_name",
+        "step_id",
+        "message_id",
+        "delta"
+      ],
+      "title": "MessageTextDeltaEvent",
+      "type": "object"
+    },
+    "MessageToolCallDeltaEvent": {
+      "additionalProperties": false,
+      "description": "Carry one fragment of a Tool call declared by an Assistant.",
+      "properties": {
+        "event_id": {
+          "minLength": 1,
+          "title": "Event Id",
+          "type": "string"
+        },
+        "kind": {
+          "const": "message.tool_call.delta",
+          "default": "message.tool_call.delta",
+          "title": "Kind",
+          "type": "string"
+        },
+        "timestamp": {
+          "format": "date-time",
+          "title": "Timestamp",
+          "type": "string"
+        },
+        "schema_version": {
+          "const": 1,
+          "default": 1,
+          "title": "Schema Version",
+          "type": "integer"
+        },
+        "run_id": {
+          "minLength": 1,
+          "title": "Run Id",
+          "type": "string"
+        },
+        "agent_name": {
+          "minLength": 1,
+          "title": "Agent Name",
+          "type": "string"
+        },
+        "step_id": {
+          "minLength": 1,
+          "title": "Step Id",
+          "type": "string"
+        },
+        "message_id": {
+          "minLength": 1,
+          "title": "Message Id",
+          "type": "string"
+        },
+        "index": {
+          "minimum": 0,
+          "title": "Index",
+          "type": "integer"
+        },
+        "id": {
+          "anyOf": [
+            {
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Id"
+        },
+        "name": {
+          "anyOf": [
+            {
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Name"
+        },
+        "arguments_delta": {
+          "default": "",
+          "title": "Arguments Delta",
+          "type": "string"
+        }
+      },
+      "required": [
+        "run_id",
+        "agent_name",
+        "step_id",
+        "message_id",
+        "index"
+      ],
+      "title": "MessageToolCallDeltaEvent",
+      "type": "object"
+    },
+    "ModelCompletedEvent": {
+      "additionalProperties": false,
+      "description": "Report completion metadata for one real model attempt.",
+      "properties": {
+        "event_id": {
+          "minLength": 1,
+          "title": "Event Id",
+          "type": "string"
+        },
+        "kind": {
+          "const": "model.completed",
+          "default": "model.completed",
+          "title": "Kind",
+          "type": "string"
+        },
+        "timestamp": {
+          "format": "date-time",
+          "title": "Timestamp",
+          "type": "string"
+        },
+        "schema_version": {
+          "const": 1,
+          "default": 1,
+          "title": "Schema Version",
+          "type": "integer"
+        },
+        "run_id": {
+          "minLength": 1,
+          "title": "Run Id",
+          "type": "string"
+        },
+        "agent_name": {
+          "minLength": 1,
+          "title": "Agent Name",
+          "type": "string"
+        },
+        "step_id": {
+          "minLength": 1,
+          "title": "Step Id",
+          "type": "string"
+        },
+        "model": {
+          "minLength": 1,
+          "title": "Model",
+          "type": "string"
+        },
+        "provider": {
+          "minLength": 1,
+          "title": "Provider",
+          "type": "string"
+        },
+        "finish_reason": {
+          "minLength": 1,
+          "title": "Finish Reason",
+          "type": "string"
+        },
+        "input_tokens": {
+          "anyOf": [
+            {
+              "minimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Input Tokens"
+        },
+        "output_tokens": {
+          "anyOf": [
+            {
+              "minimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Output Tokens"
+        }
+      },
+      "required": [
+        "run_id",
+        "agent_name",
+        "step_id",
+        "model",
+        "provider",
+        "finish_reason"
+      ],
+      "title": "ModelCompletedEvent",
+      "type": "object"
+    },
+    "ModelFailedEvent": {
+      "additionalProperties": false,
+      "description": "Report failure of one real model attempt.",
+      "properties": {
+        "event_id": {
+          "minLength": 1,
+          "title": "Event Id",
+          "type": "string"
+        },
+        "kind": {
+          "const": "model.failed",
+          "default": "model.failed",
+          "title": "Kind",
+          "type": "string"
+        },
+        "timestamp": {
+          "format": "date-time",
+          "title": "Timestamp",
+          "type": "string"
+        },
+        "schema_version": {
+          "const": 1,
+          "default": 1,
+          "title": "Schema Version",
+          "type": "integer"
+        },
+        "run_id": {
+          "minLength": 1,
+          "title": "Run Id",
+          "type": "string"
+        },
+        "agent_name": {
+          "minLength": 1,
+          "title": "Agent Name",
+          "type": "string"
+        },
+        "step_id": {
+          "minLength": 1,
+          "title": "Step Id",
+          "type": "string"
+        },
+        "model": {
+          "minLength": 1,
+          "title": "Model",
+          "type": "string"
+        },
+        "provider": {
+          "minLength": 1,
+          "title": "Provider",
+          "type": "string"
+        },
+        "error_code": {
+          "minLength": 1,
+          "title": "Error Code",
+          "type": "string"
+        }
+      },
+      "required": [
+        "run_id",
+        "agent_name",
+        "step_id",
+        "model",
+        "provider",
+        "error_code"
+      ],
+      "title": "ModelFailedEvent",
+      "type": "object"
+    },
+    "ModelStartedEvent": {
+      "additionalProperties": false,
+      "description": "Report the start of one real model attempt.",
+      "properties": {
+        "event_id": {
+          "minLength": 1,
+          "title": "Event Id",
+          "type": "string"
+        },
+        "kind": {
+          "const": "model.started",
+          "default": "model.started",
+          "title": "Kind",
+          "type": "string"
+        },
+        "timestamp": {
+          "format": "date-time",
+          "title": "Timestamp",
+          "type": "string"
+        },
+        "schema_version": {
+          "const": 1,
+          "default": 1,
+          "title": "Schema Version",
+          "type": "integer"
+        },
+        "run_id": {
+          "minLength": 1,
+          "title": "Run Id",
+          "type": "string"
+        },
+        "agent_name": {
+          "minLength": 1,
+          "title": "Agent Name",
+          "type": "string"
+        },
+        "step_id": {
+          "minLength": 1,
+          "title": "Step Id",
+          "type": "string"
+        },
+        "model": {
+          "minLength": 1,
+          "title": "Model",
+          "type": "string"
+        },
+        "provider": {
+          "minLength": 1,
+          "title": "Provider",
+          "type": "string"
+        },
+        "message_count": {
+          "minimum": 0,
+          "title": "Message Count",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "run_id",
+        "agent_name",
+        "step_id",
+        "model",
+        "provider",
+        "message_count"
+      ],
+      "title": "ModelStartedEvent",
+      "type": "object"
+    },
+    "ModelStepCompletedEvent": {
+      "additionalProperties": false,
+      "description": "Report durable acceptance of a complete Session ModelStep.",
+      "properties": {
+        "event_id": {
+          "minLength": 1,
+          "title": "Event Id",
+          "type": "string"
+        },
+        "kind": {
+          "const": "step.completed",
+          "default": "step.completed",
+          "title": "Kind",
+          "type": "string"
+        },
+        "timestamp": {
+          "format": "date-time",
+          "title": "Timestamp",
+          "type": "string"
+        },
+        "schema_version": {
+          "const": 1,
+          "default": 1,
+          "title": "Schema Version",
+          "type": "integer"
+        },
+        "run_id": {
+          "minLength": 1,
+          "title": "Run Id",
+          "type": "string"
+        },
+        "agent_name": {
+          "minLength": 1,
+          "title": "Agent Name",
+          "type": "string"
+        },
+        "step_id": {
+          "minLength": 1,
+          "title": "Step Id",
+          "type": "string"
+        }
+      },
+      "required": [
+        "run_id",
+        "agent_name",
+        "step_id"
+      ],
+      "title": "ModelStepCompletedEvent",
+      "type": "object"
+    },
+    "ModelStepStartedEvent": {
+      "additionalProperties": false,
+      "description": "Report creation of an active Session ModelStep.",
+      "properties": {
+        "event_id": {
+          "minLength": 1,
+          "title": "Event Id",
+          "type": "string"
+        },
+        "kind": {
+          "const": "step.started",
+          "default": "step.started",
+          "title": "Kind",
+          "type": "string"
+        },
+        "timestamp": {
+          "format": "date-time",
+          "title": "Timestamp",
+          "type": "string"
+        },
+        "schema_version": {
+          "const": 1,
+          "default": 1,
+          "title": "Schema Version",
+          "type": "integer"
+        },
+        "run_id": {
+          "minLength": 1,
+          "title": "Run Id",
+          "type": "string"
+        },
+        "agent_name": {
+          "minLength": 1,
+          "title": "Agent Name",
+          "type": "string"
+        },
+        "step_id": {
+          "minLength": 1,
+          "title": "Step Id",
+          "type": "string"
+        }
+      },
+      "required": [
+        "run_id",
+        "agent_name",
+        "step_id"
+      ],
+      "title": "ModelStepStartedEvent",
+      "type": "object"
+    },
+    "NonBlank": {
+      "maxLength": 200,
+      "minLength": 1,
+      "type": "string"
+    },
+    "OptionValue": {
+      "maxLength": 120,
+      "minLength": 1,
+      "type": "string"
+    },
+    "PersonMode": {
+      "enum": [
+        "none",
+        "hands_only",
+        "body_without_face",
+        "model_with_face"
+      ],
+      "type": "string"
+    },
+    "ProductChangedEvent": {
+      "discriminator": {
+        "mapping": {
+          "a2ui_surface": "#/$defs/EntityChange_Literal__a2ui_surface___A2UISurface_",
+          "agent_task": "#/$defs/EntityChange_Literal__agent_task___AgentTask_",
+          "annotation_set": "#/$defs/EntityChange_Literal__annotation_set___AnnotationSet_",
+          "asset_selection": "#/$defs/EntityChange_Literal__asset_selection___AssetSelection_",
+          "asset_version": "#/$defs/EntityChange_Literal__asset_version___AssetVersion_",
+          "delivery": "#/$defs/EntityChange_Literal__delivery___Delivery_",
+          "execution": "#/$defs/EntityChange_Literal__execution___Execution_",
+          "export_archive": "#/$defs/EntityChange_Literal__export_archive___ExportArchive_",
+          "message": "#/$defs/EntityChange_Literal__message___Message_",
+          "product_revision": "#/$defs/EntityChange_Literal__product_revision___ProductRevision_",
+          "project": "#/$defs/EntityChange_Literal__project___Project_",
+          "project_setup": "#/$defs/EntityChange_Literal__project_setup___ProjectSetup_"
+        },
+        "propertyName": "entity_kind"
+      },
+      "oneOf": [
+        {
+          "$ref": "#/$defs/EntityChange_Literal__project___Project_"
+        },
+        {
+          "$ref": "#/$defs/EntityChange_Literal__message___Message_"
+        },
+        {
+          "$ref": "#/$defs/EntityChange_Literal__execution___Execution_"
+        },
+        {
+          "$ref": "#/$defs/EntityChange_Literal__asset_version___AssetVersion_"
+        },
+        {
+          "$ref": "#/$defs/EntityChange_Literal__product_revision___ProductRevision_"
+        },
+        {
+          "$ref": "#/$defs/EntityChange_Literal__project_setup___ProjectSetup_"
+        },
+        {
+          "$ref": "#/$defs/EntityChange_Literal__annotation_set___AnnotationSet_"
+        },
+        {
+          "$ref": "#/$defs/EntityChange_Literal__asset_selection___AssetSelection_"
+        },
+        {
+          "$ref": "#/$defs/EntityChange_Literal__agent_task___AgentTask_"
+        },
+        {
+          "$ref": "#/$defs/EntityChange_Literal__delivery___Delivery_"
+        },
+        {
+          "$ref": "#/$defs/EntityChange_Literal__a2ui_surface___A2UISurface_"
+        },
+        {
+          "$ref": "#/$defs/EntityChange_Literal__export_archive___ExportArchive_"
+        }
+      ]
+    },
+    "ProductRevision": {
+      "additionalProperties": false,
+      "description": "Freeze explicitly supplied facts and exact reference versions.",
+      "properties": {
+        "product_revision_id": {
+          "title": "Product Revision Id",
+          "type": "string"
+        },
+        "project_id": {
+          "title": "Project Id",
+          "type": "string"
+        },
+        "revision_number": {
+          "minimum": 1,
+          "title": "Revision Number",
+          "type": "integer"
+        },
+        "facts": {
+          "items": {
+            "$ref": "#/$defs/Fact"
+          },
+          "title": "Facts",
+          "type": "array"
+        },
+        "references": {
+          "items": {
+            "type": "string"
+          },
+          "title": "References",
+          "type": "array"
+        },
+        "created_by": {
+          "const": "user",
+          "default": "user",
+          "title": "Created By",
+          "type": "string"
+        },
+        "created_at": {
+          "title": "Created At",
+          "type": "string"
+        }
+      },
+      "required": [
+        "product_revision_id",
+        "project_id",
+        "revision_number",
+        "facts",
+        "references"
+      ],
+      "title": "ProductRevision",
+      "type": "object"
+    },
+    "Project": {
+      "additionalProperties": false,
+      "description": "Own a single product context and permanent main Session.",
+      "properties": {
+        "project_id": {
+          "title": "Project Id",
+          "type": "string"
+        },
+        "title": {
+          "title": "Title",
+          "type": "string"
+        },
+        "revision": {
+          "default": 1,
+          "minimum": 1,
+          "title": "Revision",
+          "type": "integer"
+        },
+        "main_session_id": {
+          "title": "Main Session Id",
+          "type": "string"
+        },
+        "chat_sequence": {
+          "default": 0,
+          "minimum": 0,
+          "title": "Chat Sequence",
+          "type": "integer"
+        },
+        "archived_at": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Archived At"
+        },
+        "created_at": {
+          "title": "Created At",
+          "type": "string"
+        }
+      },
+      "required": [
+        "project_id",
+        "title",
+        "main_session_id"
+      ],
+      "title": "Project",
+      "type": "object"
+    },
+    "ProjectSetup": {
+      "additionalProperties": false,
+      "description": "Version the project's durable user-confirmed creative defaults.",
+      "properties": {
+        "product_reference_ids": {
+          "items": {
+            "$ref": "#/$defs/Identifier"
+          },
+          "maxItems": 6,
+          "title": "Product Reference Ids",
+          "type": "array"
+        },
+        "person_reference_ids": {
+          "items": {
+            "$ref": "#/$defs/Identifier"
+          },
+          "maxItems": 4,
+          "title": "Person Reference Ids",
+          "type": "array"
+        },
+        "style_reference_ids": {
+          "items": {
+            "$ref": "#/$defs/Identifier"
+          },
+          "maxItems": 4,
+          "title": "Style Reference Ids",
+          "type": "array"
+        },
+        "default_person_mode": {
+          "$ref": "#/$defs/PersonMode",
+          "default": "none"
+        },
+        "default_channels": {
+          "items": {
+            "$ref": "#/$defs/NonBlank"
+          },
+          "maxItems": 6,
+          "title": "Default Channels",
+          "type": "array"
+        },
+        "text_overlay_preference": {
+          "$ref": "#/$defs/TextOverlayPreference",
+          "default": "auto"
+        },
+        "default_prompt": {
+          "default": "",
+          "maxLength": 4000,
+          "title": "Default Prompt",
+          "type": "string"
+        },
+        "brand_constraints": {
+          "default": "",
+          "maxLength": 2000,
+          "title": "Brand Constraints",
+          "type": "string"
+        },
+        "product_notes": {
+          "default": "",
+          "maxLength": 2000,
+          "title": "Product Notes",
+          "type": "string"
+        },
+        "setup_id": {
+          "$ref": "#/$defs/Identifier"
+        },
+        "project_id": {
+          "$ref": "#/$defs/Identifier"
+        },
+        "revision": {
+          "default": 1,
+          "minimum": 1,
+          "title": "Revision",
+          "type": "integer"
+        },
+        "sources": {
+          "additionalProperties": {
+            "$ref": "#/$defs/UserDecisionSource"
+          },
+          "title": "Sources",
+          "type": "object"
+        },
+        "updated_at": {
+          "title": "Updated At",
+          "type": "string"
+        }
+      },
+      "required": [
+        "setup_id",
+        "project_id"
+      ],
+      "title": "ProjectSetup",
+      "type": "object"
+    },
+    "ReferenceKind": {
+      "enum": [
+        "product",
+        "person",
+        "style",
+        "general"
+      ],
+      "type": "string"
+    },
+    "ReferenceSlot": {
+      "enum": [
+        "product",
+        "person",
+        "style"
+      ],
+      "type": "string"
+    },
+    "Row": {
+      "additionalProperties": false,
+      "description": "Arrange children horizontally.",
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/Identifier"
+        },
+        "type": {
+          "const": "Row",
+          "title": "Type",
+          "type": "string"
+        },
+        "children": {
+          "items": {
+            "$ref": "#/$defs/Identifier"
+          },
+          "maxItems": 40,
+          "title": "Children",
+          "type": "array"
+        },
+        "gap": {
+          "default": "md",
+          "enum": [
+            "sm",
+            "md"
+          ],
+          "title": "Gap",
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "type",
+        "children"
+      ],
+      "title": "Row",
+      "type": "object"
+    },
+    "RunCancelledEvent": {
+      "additionalProperties": false,
+      "description": "Report cancellation of a Run by its owner.",
+      "properties": {
+        "event_id": {
+          "minLength": 1,
+          "title": "Event Id",
+          "type": "string"
+        },
+        "kind": {
+          "const": "run.cancelled",
+          "default": "run.cancelled",
+          "title": "Kind",
+          "type": "string"
+        },
+        "timestamp": {
+          "format": "date-time",
+          "title": "Timestamp",
+          "type": "string"
+        },
+        "schema_version": {
+          "const": 1,
+          "default": 1,
+          "title": "Schema Version",
+          "type": "integer"
+        },
+        "run_id": {
+          "minLength": 1,
+          "title": "Run Id",
+          "type": "string"
+        }
+      },
+      "required": [
+        "run_id"
+      ],
+      "title": "RunCancelledEvent",
+      "type": "object"
+    },
+    "RunCompletedEvent": {
+      "additionalProperties": false,
+      "description": "Report successful completion of a Run.",
+      "properties": {
+        "event_id": {
+          "minLength": 1,
+          "title": "Event Id",
+          "type": "string"
+        },
+        "kind": {
+          "const": "run.completed",
+          "default": "run.completed",
+          "title": "Kind",
+          "type": "string"
+        },
+        "timestamp": {
+          "format": "date-time",
+          "title": "Timestamp",
+          "type": "string"
+        },
+        "schema_version": {
+          "const": 1,
+          "default": 1,
+          "title": "Schema Version",
+          "type": "integer"
+        },
+        "run_id": {
+          "minLength": 1,
+          "title": "Run Id",
+          "type": "string"
+        }
+      },
+      "required": [
+        "run_id"
+      ],
+      "title": "RunCompletedEvent",
+      "type": "object"
+    },
+    "RunEvent": {
+      "additionalProperties": false,
+      "description": "Associate an original run event with its owning project and durable position.",
+      "properties": {
+        "source": {
+          "const": "run",
+          "default": "run",
+          "title": "Source",
+          "type": "string"
+        },
+        "project_id": {
+          "title": "Project Id",
+          "type": "string"
+        },
+        "execution_id": {
+          "title": "Execution Id",
+          "type": "string"
+        },
+        "task_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Task Id"
+        },
+        "session_id": {
+          "title": "Session Id",
+          "type": "string"
+        },
+        "sequence": {
+          "minimum": 1,
+          "title": "Sequence",
+          "type": "integer"
+        },
+        "event": {
+          "$ref": "#/$defs/RunEventPayload"
+        }
+      },
+      "required": [
+        "project_id",
+        "execution_id",
+        "session_id",
+        "sequence",
+        "event"
+      ],
+      "title": "RunEvent",
+      "type": "object"
+    },
+    "RunEventPayload": {
+      "discriminator": {
+        "mapping": {
+          "context.compaction.cancelled": "#/$defs/ContextCompactionCancelledEvent",
+          "context.compaction.completed": "#/$defs/ContextCompactionCompletedEvent",
+          "context.compaction.failed": "#/$defs/ContextCompactionFailedEvent",
+          "context.compaction.started": "#/$defs/ContextCompactionStartedEvent",
+          "handoff.completed": "#/$defs/HandoffCompletedEvent",
+          "handoff.started": "#/$defs/HandoffStartedEvent",
+          "message.aborted": "#/$defs/MessageAbortedEvent",
+          "message.completed": "#/$defs/MessageCompletedEvent",
+          "message.refusal.delta": "#/$defs/MessageRefusalDeltaEvent",
+          "message.started": "#/$defs/MessageStartedEvent",
+          "message.text.delta": "#/$defs/MessageTextDeltaEvent",
+          "message.tool_call.delta": "#/$defs/MessageToolCallDeltaEvent",
+          "model.completed": "#/$defs/ModelCompletedEvent",
+          "model.failed": "#/$defs/ModelFailedEvent",
+          "model.started": "#/$defs/ModelStartedEvent",
+          "run.cancelled": "#/$defs/RunCancelledEvent",
+          "run.completed": "#/$defs/RunCompletedEvent",
+          "run.failed": "#/$defs/RunFailedEvent",
+          "run.paused": "#/$defs/RunPausedEvent",
+          "run.resumed": "#/$defs/RunResumedEvent",
+          "run.started": "#/$defs/RunStartedEvent",
+          "step.completed": "#/$defs/ModelStepCompletedEvent",
+          "step.started": "#/$defs/ModelStepStartedEvent",
+          "tool.completed": "#/$defs/ToolCompletedEvent",
+          "tool.interrupted": "#/$defs/ToolInterruptedEvent",
+          "tool.started": "#/$defs/ToolStartedEvent"
+        },
+        "propertyName": "kind"
+      },
+      "oneOf": [
+        {
+          "$ref": "#/$defs/RunStartedEvent"
+        },
+        {
+          "$ref": "#/$defs/RunResumedEvent"
+        },
+        {
+          "$ref": "#/$defs/RunCompletedEvent"
+        },
+        {
+          "$ref": "#/$defs/RunFailedEvent"
+        },
+        {
+          "$ref": "#/$defs/RunCancelledEvent"
+        },
+        {
+          "$ref": "#/$defs/RunPausedEvent"
+        },
+        {
+          "$ref": "#/$defs/ModelStepStartedEvent"
+        },
+        {
+          "$ref": "#/$defs/ModelStepCompletedEvent"
+        },
+        {
+          "$ref": "#/$defs/ModelStartedEvent"
+        },
+        {
+          "$ref": "#/$defs/ModelCompletedEvent"
+        },
+        {
+          "$ref": "#/$defs/ModelFailedEvent"
+        },
+        {
+          "$ref": "#/$defs/ToolStartedEvent"
+        },
+        {
+          "$ref": "#/$defs/ToolCompletedEvent"
+        },
+        {
+          "$ref": "#/$defs/ToolInterruptedEvent"
+        },
+        {
+          "$ref": "#/$defs/HandoffStartedEvent"
+        },
+        {
+          "$ref": "#/$defs/HandoffCompletedEvent"
+        },
+        {
+          "$ref": "#/$defs/MessageStartedEvent"
+        },
+        {
+          "$ref": "#/$defs/MessageTextDeltaEvent"
+        },
+        {
+          "$ref": "#/$defs/MessageToolCallDeltaEvent"
+        },
+        {
+          "$ref": "#/$defs/MessageRefusalDeltaEvent"
+        },
+        {
+          "$ref": "#/$defs/MessageCompletedEvent"
+        },
+        {
+          "$ref": "#/$defs/MessageAbortedEvent"
+        },
+        {
+          "$ref": "#/$defs/ContextCompactionStartedEvent"
+        },
+        {
+          "$ref": "#/$defs/ContextCompactionCompletedEvent"
+        },
+        {
+          "$ref": "#/$defs/ContextCompactionFailedEvent"
+        },
+        {
+          "$ref": "#/$defs/ContextCompactionCancelledEvent"
+        }
+      ]
+    },
+    "RunFailedEvent": {
+      "additionalProperties": false,
+      "description": "Report a business failure with safe public error details.",
+      "properties": {
+        "event_id": {
+          "minLength": 1,
+          "title": "Event Id",
+          "type": "string"
+        },
+        "kind": {
+          "const": "run.failed",
+          "default": "run.failed",
+          "title": "Kind",
+          "type": "string"
+        },
+        "timestamp": {
+          "format": "date-time",
+          "title": "Timestamp",
+          "type": "string"
+        },
+        "schema_version": {
+          "const": 1,
+          "default": 1,
+          "title": "Schema Version",
+          "type": "integer"
+        },
+        "run_id": {
+          "minLength": 1,
+          "title": "Run Id",
+          "type": "string"
+        },
+        "error_code": {
+          "minLength": 1,
+          "title": "Error Code",
+          "type": "string"
+        },
+        "error_message": {
+          "minLength": 1,
+          "title": "Error Message",
+          "type": "string"
+        }
+      },
+      "required": [
+        "run_id",
+        "error_code",
+        "error_message"
+      ],
+      "title": "RunFailedEvent",
+      "type": "object"
+    },
+    "RunPausedEvent": {
+      "additionalProperties": false,
+      "description": "Report a paused Run and its pending interruption identities.",
+      "properties": {
+        "event_id": {
+          "minLength": 1,
+          "title": "Event Id",
+          "type": "string"
+        },
+        "kind": {
+          "const": "run.paused",
+          "default": "run.paused",
+          "title": "Kind",
+          "type": "string"
+        },
+        "timestamp": {
+          "format": "date-time",
+          "title": "Timestamp",
+          "type": "string"
+        },
+        "schema_version": {
+          "const": 1,
+          "default": 1,
+          "title": "Schema Version",
+          "type": "integer"
+        },
+        "run_id": {
+          "minLength": 1,
+          "title": "Run Id",
+          "type": "string"
+        },
+        "interruption_ids": {
+          "default": [],
+          "items": {
+            "type": "string"
+          },
+          "title": "Interruption Ids",
+          "type": "array"
+        }
+      },
+      "required": [
+        "run_id"
+      ],
+      "title": "RunPausedEvent",
+      "type": "object"
+    },
+    "RunResumedEvent": {
+      "additionalProperties": false,
+      "description": "Report continuation of an existing SDK Run.",
+      "properties": {
+        "event_id": {
+          "minLength": 1,
+          "title": "Event Id",
+          "type": "string"
+        },
+        "kind": {
+          "const": "run.resumed",
+          "default": "run.resumed",
+          "title": "Kind",
+          "type": "string"
+        },
+        "timestamp": {
+          "format": "date-time",
+          "title": "Timestamp",
+          "type": "string"
+        },
+        "schema_version": {
+          "const": 1,
+          "default": 1,
+          "title": "Schema Version",
+          "type": "integer"
+        },
+        "run_id": {
+          "minLength": 1,
+          "title": "Run Id",
+          "type": "string"
+        },
+        "agent_name": {
+          "minLength": 1,
+          "title": "Agent Name",
+          "type": "string"
+        }
+      },
+      "required": [
+        "run_id",
+        "agent_name"
+      ],
+      "title": "RunResumedEvent",
+      "type": "object"
+    },
+    "RunStartedEvent": {
+      "additionalProperties": false,
+      "description": "Report the start of a new SDK Run.",
+      "properties": {
+        "event_id": {
+          "minLength": 1,
+          "title": "Event Id",
+          "type": "string"
+        },
+        "kind": {
+          "const": "run.started",
+          "default": "run.started",
+          "title": "Kind",
+          "type": "string"
+        },
+        "timestamp": {
+          "format": "date-time",
+          "title": "Timestamp",
+          "type": "string"
+        },
+        "schema_version": {
+          "const": 1,
+          "default": 1,
+          "title": "Schema Version",
+          "type": "integer"
+        },
+        "run_id": {
+          "minLength": 1,
+          "title": "Run Id",
+          "type": "string"
+        },
+        "agent_name": {
+          "minLength": 1,
+          "title": "Agent Name",
+          "type": "string"
+        }
+      },
+      "required": [
+        "run_id",
+        "agent_name"
+      ],
+      "title": "RunStartedEvent",
+      "type": "object"
+    },
+    "SurfaceState": {
+      "enum": [
+        "open",
+        "submitted",
+        "superseded",
+        "dismissed"
+      ],
+      "type": "string"
+    },
+    "SurfaceSubmission": {
+      "additionalProperties": false,
+      "description": "Retain the exact card action and the original turn in the user message.",
+      "properties": {
+        "surface_id": {
+          "$ref": "#/$defs/Identifier"
+        },
+        "execution_id": {
+          "$ref": "#/$defs/Identifier"
+        },
+        "action_id": {
+          "enum": [
+            "submit_clarification",
+            "use_defaults"
+          ],
+          "title": "Action Id",
+          "type": "string"
+        },
+        "values": {
+          "$ref": "#/$defs/JsonMap"
+        }
+      },
+      "required": [
+        "surface_id",
+        "execution_id",
+        "action_id",
+        "values"
+      ],
+      "title": "SurfaceSubmission",
+      "type": "object"
+    },
+    "SystemMessage": {
+      "additionalProperties": false,
+      "description": "Represent model instructions supplied through the system role.",
+      "properties": {
+        "message_id": {
+          "maxLength": 256,
+          "minLength": 1,
+          "title": "Message Id",
+          "type": "string"
+        },
+        "role": {
+          "const": "system",
+          "default": "system",
+          "title": "Role",
+          "type": "string"
+        },
+        "content": {
+          "maxLength": 100000,
+          "minLength": 1,
+          "title": "Content",
+          "type": "string"
+        }
+      },
+      "required": [
+        "content"
+      ],
+      "title": "SystemMessage",
+      "type": "object"
+    },
+    "TaskDetail": {
+      "additionalProperties": false,
+      "description": "Return task controls and input consumption; SDK events use the project stream.",
+      "properties": {
+        "task": {
+          "$ref": "#/$defs/AgentTask"
+        },
+        "can_followup": {
+          "default": false,
+          "title": "Can Followup",
+          "type": "boolean"
+        },
+        "can_interrupt": {
+          "default": false,
+          "title": "Can Interrupt",
+          "type": "boolean"
+        },
+        "messages": {
+          "items": {
+            "$ref": "#/$defs/TaskMessageStatus"
+          },
+          "title": "Messages",
+          "type": "array"
+        }
+      },
+      "required": [
+        "task"
+      ],
+      "title": "TaskDetail",
+      "type": "object"
+    },
+    "TaskDetailEvent": {
+      "additionalProperties": false,
+      "description": "Publish task control availability and input consumption.",
+      "properties": {
+        "source": {
+          "const": "task",
+          "default": "task",
+          "title": "Source",
+          "type": "string"
+        },
+        "project_id": {
+          "title": "Project Id",
+          "type": "string"
+        },
+        "task_id": {
+          "title": "Task Id",
+          "type": "string"
+        },
+        "detail": {
+          "$ref": "#/$defs/TaskDetail"
+        }
+      },
+      "required": [
+        "project_id",
+        "task_id",
+        "detail"
+      ],
+      "title": "TaskDetailEvent",
+      "type": "object"
+    },
+    "TaskMessageStatus": {
+      "additionalProperties": false,
+      "description": "Show durable control acceptance separately from actual model consumption.",
+      "properties": {
+        "command_id": {
+          "title": "Command Id",
+          "type": "string"
+        },
+        "text": {
+          "title": "Text",
+          "type": "string"
+        },
+        "state": {
+          "enum": [
+            "pending",
+            "received",
+            "delivered",
+            "consumed",
+            "retained",
+            "revoked",
+            "rejected"
+          ],
+          "title": "State",
+          "type": "string"
+        },
+        "message_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Message Id"
+        },
+        "step_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Step Id"
+        }
+      },
+      "required": [
+        "command_id",
+        "text",
+        "state"
+      ],
+      "title": "TaskMessageStatus",
+      "type": "object"
+    },
+    "Text": {
+      "additionalProperties": false,
+      "description": "Render plain instructional text.",
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/Identifier"
+        },
+        "type": {
+          "const": "Text",
+          "title": "Type",
+          "type": "string"
+        },
+        "text": {
+          "$ref": "#/$defs/DisplayText"
+        },
+        "variant": {
+          "default": "body",
+          "enum": [
+            "title",
+            "subtitle",
+            "body",
+            "caption"
+          ],
+          "title": "Variant",
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "type",
+        "text"
+      ],
+      "title": "Text",
+      "type": "object"
+    },
+    "TextBlock": {
+      "additionalProperties": false,
+      "description": "Represent one provider-neutral text input block.",
+      "properties": {
+        "type": {
+          "const": "text",
+          "default": "text",
+          "title": "Type",
+          "type": "string"
+        },
+        "text": {
+          "maxLength": 100000,
+          "minLength": 1,
+          "title": "Text",
+          "type": "string"
+        }
+      },
+      "required": [
+        "text"
+      ],
+      "title": "TextBlock",
+      "type": "object"
+    },
+    "TextField": {
+      "additionalProperties": false,
+      "description": "Collect bounded plain text.",
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/Identifier"
+        },
+        "type": {
+          "const": "TextField",
+          "title": "Type",
+          "type": "string"
+        },
+        "label": {
+          "$ref": "#/$defs/DisplayText"
+        },
+        "placeholder": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/DisplayText"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "multiline": {
+          "default": false,
+          "title": "Multiline",
+          "type": "boolean"
+        },
+        "bind": {
+          "$ref": "#/$defs/Binding"
+        },
+        "required": {
+          "default": false,
+          "title": "Required",
+          "type": "boolean"
+        },
+        "maxLength": {
+          "default": 500,
+          "maximum": 2000,
+          "minimum": 1,
+          "title": "Maxlength",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "id",
+        "type",
+        "label",
+        "bind"
+      ],
+      "title": "TextField",
+      "type": "object"
+    },
+    "TextLayer": {
+      "additionalProperties": false,
+      "description": "Place editable copy within a normalized region of its background image.",
+      "properties": {
+        "layer_id": {
+          "$ref": "#/$defs/Identifier"
+        },
+        "kind": {
+          "default": "title",
+          "enum": [
+            "title",
+            "subtitle",
+            "selling_point"
+          ],
+          "title": "Kind",
+          "type": "string"
+        },
+        "text": {
+          "maxLength": 2000,
+          "title": "Text",
+          "type": "string"
+        },
+        "x": {
+          "default": 0.06,
+          "exclusiveMaximum": 1,
+          "minimum": 0,
+          "title": "X",
+          "type": "number"
+        },
+        "y": {
+          "default": 0.06,
+          "exclusiveMaximum": 1,
+          "minimum": 0,
+          "title": "Y",
+          "type": "number"
+        },
+        "width": {
+          "default": 0.7,
+          "exclusiveMinimum": 0,
+          "maximum": 1,
+          "title": "Width",
+          "type": "number"
+        },
+        "height": {
+          "default": 0.3,
+          "exclusiveMinimum": 0,
+          "maximum": 1,
+          "title": "Height",
+          "type": "number"
+        },
+        "font_size": {
+          "default": 64,
+          "maximum": 512,
+          "minimum": 8,
+          "title": "Font Size",
+          "type": "integer"
+        },
+        "line_height": {
+          "default": 1.35,
+          "maximum": 2,
+          "minimum": 1,
+          "title": "Line Height",
+          "type": "number"
+        },
+        "font_family": {
+          "default": "sans",
+          "enum": [
+            "sans",
+            "serif"
+          ],
+          "title": "Font Family",
+          "type": "string"
+        },
+        "color": {
+          "default": "#183c2b",
+          "pattern": "^#[0-9a-fA-F]{6}$",
+          "title": "Color",
+          "type": "string"
+        },
+        "align": {
+          "default": "left",
+          "enum": [
+            "left",
+            "center",
+            "right"
+          ],
+          "title": "Align",
+          "type": "string"
+        }
+      },
+      "required": [
+        "layer_id",
+        "text"
+      ],
+      "title": "TextLayer",
+      "type": "object"
+    },
+    "TextOverlayPreference": {
+      "enum": [
+        "auto",
+        "with_text",
+        "clean_no_text"
+      ],
+      "type": "string"
+    },
+    "Toggle": {
+      "additionalProperties": false,
+      "description": "Collect a boolean at a declared model path.",
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/Identifier"
+        },
+        "type": {
+          "const": "Toggle",
+          "title": "Type",
+          "type": "string"
+        },
+        "label": {
+          "$ref": "#/$defs/DisplayText"
+        },
+        "description": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/DisplayText"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "bind": {
+          "$ref": "#/$defs/Binding"
+        }
+      },
+      "required": [
+        "id",
+        "type",
+        "label",
+        "bind"
+      ],
+      "title": "Toggle",
+      "type": "object"
+    },
+    "ToolCall": {
+      "additionalProperties": false,
+      "description": "Represent one Tool call declared by an Assistant message.",
+      "properties": {
+        "id": {
+          "maxLength": 256,
+          "minLength": 1,
+          "title": "Id",
+          "type": "string"
+        },
+        "name": {
+          "maxLength": 128,
+          "minLength": 1,
+          "title": "Name",
+          "type": "string"
+        },
+        "arguments": {
+          "maxLength": 100000,
+          "title": "Arguments",
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "name",
+        "arguments"
+      ],
+      "title": "ToolCall",
+      "type": "object"
+    },
+    "ToolCompletedEvent": {
+      "additionalProperties": false,
+      "description": "Report a confirmed Tool result and its model-visible message.",
+      "properties": {
+        "event_id": {
+          "minLength": 1,
+          "title": "Event Id",
+          "type": "string"
+        },
+        "kind": {
+          "const": "tool.completed",
+          "default": "tool.completed",
+          "title": "Kind",
+          "type": "string"
+        },
+        "timestamp": {
+          "format": "date-time",
+          "title": "Timestamp",
+          "type": "string"
+        },
+        "schema_version": {
+          "const": 1,
+          "default": 1,
+          "title": "Schema Version",
+          "type": "integer"
+        },
+        "run_id": {
+          "minLength": 1,
+          "title": "Run Id",
+          "type": "string"
+        },
+        "step_id": {
+          "minLength": 1,
+          "title": "Step Id",
+          "type": "string"
+        },
+        "assistant_message_id": {
+          "minLength": 1,
+          "title": "Assistant Message Id",
+          "type": "string"
+        },
+        "call_id": {
+          "minLength": 1,
+          "title": "Call Id",
+          "type": "string"
+        },
+        "tool_code": {
+          "minLength": 1,
+          "title": "Tool Code",
+          "type": "string"
+        },
+        "result_message_id": {
+          "minLength": 1,
+          "title": "Result Message Id",
+          "type": "string"
+        },
+        "ok": {
+          "title": "Ok",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "run_id",
+        "step_id",
+        "assistant_message_id",
+        "call_id",
+        "tool_code",
+        "result_message_id",
+        "ok"
+      ],
+      "title": "ToolCompletedEvent",
+      "type": "object"
+    },
+    "ToolInterruptedEvent": {
+      "additionalProperties": false,
+      "description": "Report a Tool action paused for an external decision.",
+      "properties": {
+        "event_id": {
+          "minLength": 1,
+          "title": "Event Id",
+          "type": "string"
+        },
+        "kind": {
+          "const": "tool.interrupted",
+          "default": "tool.interrupted",
+          "title": "Kind",
+          "type": "string"
+        },
+        "timestamp": {
+          "format": "date-time",
+          "title": "Timestamp",
+          "type": "string"
+        },
+        "schema_version": {
+          "const": 1,
+          "default": 1,
+          "title": "Schema Version",
+          "type": "integer"
+        },
+        "run_id": {
+          "minLength": 1,
+          "title": "Run Id",
+          "type": "string"
+        },
+        "step_id": {
+          "minLength": 1,
+          "title": "Step Id",
+          "type": "string"
+        },
+        "assistant_message_id": {
+          "minLength": 1,
+          "title": "Assistant Message Id",
+          "type": "string"
+        },
+        "call_id": {
+          "minLength": 1,
+          "title": "Call Id",
+          "type": "string"
+        },
+        "tool_code": {
+          "minLength": 1,
+          "title": "Tool Code",
+          "type": "string"
+        },
+        "interruption_id": {
+          "minLength": 1,
+          "title": "Interruption Id",
+          "type": "string"
+        }
+      },
+      "required": [
+        "run_id",
+        "step_id",
+        "assistant_message_id",
+        "call_id",
+        "tool_code",
+        "interruption_id"
+      ],
+      "title": "ToolInterruptedEvent",
+      "type": "object"
+    },
+    "ToolMessage": {
+      "additionalProperties": false,
+      "description": "Represent the model-visible result for one declared Tool call.",
+      "properties": {
+        "message_id": {
+          "maxLength": 256,
+          "minLength": 1,
+          "title": "Message Id",
+          "type": "string"
+        },
+        "role": {
+          "const": "tool",
+          "default": "tool",
+          "title": "Role",
+          "type": "string"
+        },
+        "content": {
+          "title": "Content",
+          "type": "string"
+        },
+        "tool_call_id": {
+          "maxLength": 256,
+          "minLength": 1,
+          "title": "Tool Call Id",
+          "type": "string"
+        }
+      },
+      "required": [
+        "content",
+        "tool_call_id"
+      ],
+      "title": "ToolMessage",
+      "type": "object"
+    },
+    "ToolStartedEvent": {
+      "additionalProperties": false,
+      "description": "Report the start of an authorized Tool execution.",
+      "properties": {
+        "event_id": {
+          "minLength": 1,
+          "title": "Event Id",
+          "type": "string"
+        },
+        "kind": {
+          "const": "tool.started",
+          "default": "tool.started",
+          "title": "Kind",
+          "type": "string"
+        },
+        "timestamp": {
+          "format": "date-time",
+          "title": "Timestamp",
+          "type": "string"
+        },
+        "schema_version": {
+          "const": 1,
+          "default": 1,
+          "title": "Schema Version",
+          "type": "integer"
+        },
+        "run_id": {
+          "minLength": 1,
+          "title": "Run Id",
+          "type": "string"
+        },
+        "step_id": {
+          "minLength": 1,
+          "title": "Step Id",
+          "type": "string"
+        },
+        "assistant_message_id": {
+          "minLength": 1,
+          "title": "Assistant Message Id",
+          "type": "string"
+        },
+        "call_id": {
+          "minLength": 1,
+          "title": "Call Id",
+          "type": "string"
+        },
+        "tool_code": {
+          "minLength": 1,
+          "title": "Tool Code",
+          "type": "string"
+        }
+      },
+      "required": [
+        "run_id",
+        "step_id",
+        "assistant_message_id",
+        "call_id",
+        "tool_code"
+      ],
+      "title": "ToolStartedEvent",
+      "type": "object"
+    },
+    "UserDecisionSource": {
+      "additionalProperties": false,
+      "description": "Identify the user command and exact revision, surface, or message behind a decision.",
+      "properties": {
+        "kind": {
+          "enum": [
+            "project_setup",
+            "turn_override",
+            "a2ui_submission"
+          ],
+          "title": "Kind",
+          "type": "string"
+        },
+        "command_id": {
+          "$ref": "#/$defs/Identifier"
+        },
+        "setup_id": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Identifier"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "setup_revision": {
+          "anyOf": [
+            {
+              "minimum": 1,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Setup Revision"
+        },
+        "message_id": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Identifier"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "surface_id": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Identifier"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        }
+      },
+      "required": [
+        "kind",
+        "command_id"
+      ],
+      "title": "UserDecisionSource",
+      "type": "object"
+    },
+    "UserMessage": {
+      "additionalProperties": false,
+      "description": "Represent user input accepted by the public Message boundary.",
+      "properties": {
+        "message_id": {
+          "maxLength": 256,
+          "minLength": 1,
+          "title": "Message Id",
+          "type": "string"
+        },
+        "role": {
+          "const": "user",
+          "default": "user",
+          "title": "Role",
+          "type": "string"
+        },
+        "content": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "items": {
+                "discriminator": {
+                  "mapping": {
+                    "image": "#/$defs/ImageBlock",
+                    "text": "#/$defs/TextBlock"
+                  },
+                  "propertyName": "type"
+                },
+                "oneOf": [
+                  {
+                    "$ref": "#/$defs/TextBlock"
+                  },
+                  {
+                    "$ref": "#/$defs/ImageBlock"
+                  }
+                ]
+              },
+              "type": "array"
+            }
+          ],
+          "title": "Content"
+        }
+      },
+      "required": [
+        "content"
+      ],
+      "title": "UserMessage",
+      "type": "object"
+    }
+  },
+  "discriminator": {
+    "mapping": {
+      "product": "#/$defs/ProductChangedEvent",
+      "run": "#/$defs/RunEvent",
+      "task": "#/$defs/TaskDetailEvent"
+    },
+    "propertyName": "source"
+  },
+  "oneOf": [
+    {
+      "$ref": "#/$defs/RunEvent"
+    },
+    {
+      "$ref": "#/$defs/ProductChangedEvent"
+    },
+    {
+      "$ref": "#/$defs/TaskDetailEvent"
+    }
+  ]
+}

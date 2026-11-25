@@ -1,0 +1,53 @@
+[build-system]
+requires = ["hatchling>=1.27,<2"]
+build-backend = "hatchling.build"
+
+[project]
+name = "pleiad-canvas"
+version = "0.1.0"
+description = "A local product-image and copy workspace powered by Pleiad."
+requires-python = ">=3.12,<3.13"
+dependencies = [
+  "fastapi>=0.115,<1",
+  "uvicorn>=0.34,<1",
+  "pydantic>=2.12,<3",
+  "pillow>=12,<13",
+  "python-multipart>=0.0.20,<1",
+  "httpx>=0.28,<1",
+  "pleiad[openai]==0.3.1",
+  "mistune>=3.1,<4",
+]
+
+[dependency-groups]
+dev = ["pytest>=8.4,<9", "pytest-asyncio>=1,<2", "ruff>=0.15,<0.16", "pyright>=1.1.400,<2"]
+
+[tool.hatch.build.targets.wheel]
+packages = ["apps/server/src/canvas"]
+
+[tool.hatch.build.targets.sdist]
+include = ["apps/server", "apps/web", "/docs/ARCHITECTURE.md", "README.md", "pyproject.toml", "uv.lock", ".gitignore"]
+
+[tool.pytest.ini_options]
+testpaths = ["apps/server/tests"]
+asyncio_mode = "auto"
+
+[tool.ruff]
+target-version = "py312"
+line-length = 110
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B", "SIM", "ANN", "D"]
+ignore = ["D100", "D104", "D105", "D107"]
+
+[tool.ruff.lint.pydocstyle]
+convention = "google"
+
+[tool.ruff.lint.per-file-ignores]
+"apps/server/tests/**" = ["D", "ANN"]
+
+[tool.pyright]
+include = ["apps/server/src"]
+venvPath = "."
+venv = ".venv"
+pythonVersion = "3.12"
+typeCheckingMode = "standard"
