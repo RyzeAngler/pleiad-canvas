@@ -35,7 +35,6 @@ from pleiad.tools.base import FunctionTool, ToolFailure, ToolOutput
 from pleiad.tools.contracts import ToolContext, ToolDescriptor, ToolPolicy
 from pleiad.tools.errors import ToolExecutionFailedError
 from pleiad.tools.registry import ToolRegistry
-from pleiad.tools.runtime import ToolRuntime
 from pydantic import Field
 
 from canvas.agents.prompts import specialist_prompt
@@ -55,6 +54,7 @@ from canvas.domain.tasks import AgentTask
 from canvas.runtime.context import ConversationTokenCounter, conversation_limits, history_summarizer
 from canvas.runtime.images import TextContextRenderer, input_blocks
 from canvas.runtime.tasks import TaskRecords
+from canvas.runtime.tool_runtime import CanvasToolRuntime
 
 
 class SpawnTask(ContractModel):
@@ -136,7 +136,7 @@ def bind_tools(
     for tool in tools:
         registry.register(tool.descriptor, partial(load_tool, tool))
     bound = replace(agent, tools=tuple(ToolRef(tool.descriptor.code) for tool in tools))
-    runtime = ToolRuntime()
+    runtime = CanvasToolRuntime()
     if not isinstance(agent.model, OpenAIModelClient):
         raise ValueError("Canvas requires an OpenAI-compatible model binding")
     return bound, Runner(

@@ -2,7 +2,8 @@ import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { ProjectSetupBar } from "./ProjectSetupBar";
 import { ProjectSetupDrawer } from "./ProjectSetupDrawer";
-import { createSetupDraft, setupValues, type SetupValues } from "../model/setup";
+import { createSetupDraft, legacyReferenceCount, setupValues, type SetupValues } from "../model/setup";
+import type { AssetVersion } from "../../../shared/api/index";
 import type { useProjectSetup } from "../hooks/useProjectSetup";
 
 afterEach(cleanup);
@@ -31,6 +32,56 @@ function makeSetup(
 }
 
 describe("ProjectSetupBar", () => {
+  it("shows style references and a read-only historical fallback without claiming zero product images", () => {
+    const { rerender } = render(
+      <ProjectSetupBar
+        saved={{
+          ...createSetupDraft().values,
+          style_reference_ids: ["style_1", "style_2"],
+        }}
+        hasSaved
+        open={false}
+        onToggle={() => {}}
+      />,
+    );
+
+    expect(screen.getByText("风格参考 ×2")).toBeTruthy();
+    expect(screen.getByText("商品原图 ×0")).toBeTruthy();
+
+    rerender(
+      <ProjectSetupBar
+        saved={setupValues()}
+        hasSaved={false}
+        historicalReferenceCount={3}
+        open={false}
+        onToggle={() => {}}
+      />,
+    );
+    expect(screen.getByText("历史参考图 ×3")).toBeTruthy();
+    expect(screen.queryByText("商品原图 ×0")).toBeNull();
+
+    rerender(
+      <ProjectSetupBar
+        saved={setupValues()}
+        hasSaved={false}
+        open={false}
+        onToggle={() => {}}
+      />,
+    );
+    expect(screen.getByText("参考图未设定")).toBeTruthy();
+  });
+
+  it("counts only normalized legacy references for the display fallback", () => {
+    const versions = [
+      { asset_version_id: "original", role: "reference" },
+      { asset_version_id: "normalized_1", role: "normalized_reference" },
+      { asset_version_id: "normalized_2", role: "normalized_reference" },
+      { asset_version_id: "generated", role: "generated" },
+    ] as AssetVersion[];
+
+    expect(legacyReferenceCount(versions)).toBe(2);
+  });
+
   it("shows unsaved draft status and quick save when closed with dirty changes", () => {
     const onSave = vi.fn();
     const { rerender } = render(
@@ -83,6 +134,30 @@ describe("ProjectSetupBar", () => {
 });
 
 describe("ProjectSetupDrawer", () => {
+  it("provides concrete placeholders for all project fact textareas", () => {
+    render(
+      <ProjectSetupDrawer
+        projectId="project_a"
+        setup={makeSetup()}
+        readonly={false}
+        onClose={() => {}}
+      />,
+    );
+
+    expect(screen.getByLabelText("默认视觉提示词")).toHaveProperty(
+      "placeholder",
+      "填写跨轮次复用的视觉基调、光影氛围与构图规范，例如：极简棚拍、柔和侧光、保留商品真实材质与细节",
+    );
+    expect(screen.getByLabelText("品牌禁忌")).toHaveProperty(
+      "placeholder",
+      "填写必须遵守的品牌规范与禁用项，例如：禁止改动商品结构与包装标识，禁用医疗功效及极限词",
+    );
+    expect(screen.getByLabelText("已核实的商品卖点")).toHaveProperty(
+      "placeholder",
+      "仅填写已确认的商品规格、材质、成分及适用场景；未确认信息请留空",
+    );
+  });
+
   it("keeps existing person references visible and removable under none/hands_only mode without allowing new uploads", () => {
     const update = vi.fn();
     const setup = makeSetup(

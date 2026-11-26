@@ -97,6 +97,8 @@ async def test_context_threshold_summarizes_history_and_preserves_sources():
     assert [step.model_dump_json() for step in steps] == before
     request = model.summary_requests[0]
     assert request.tools is None and "已生成 av_preserved" in request.messages[-1].content
+    assert request.max_completion_tokens == 4096
+    assert request.max_tokens is None
 
 
 async def test_truncated_summary_is_rejected_instead_of_losing_history():

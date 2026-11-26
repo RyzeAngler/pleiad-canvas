@@ -72,6 +72,26 @@ export function slotFor(snapshot: ModelSnapshot, role: ModelRole): ModelSlot {
   return slot;
 }
 
+export function isActivatableDraft(slot: ModelSlot) {
+  const draft = slot.draft;
+  if (draft === null || draft.configuration_id === slot.active?.configuration_id)
+    return false;
+  const passed = new Set(
+    slot.tests
+      .filter(
+        (test) =>
+          test.configuration_id === draft.configuration_id &&
+          test.state === "passed",
+      )
+      .flatMap((test) =>
+        test.checks
+          .filter((check) => check.state === "passed")
+          .map((check) => check.name),
+      ),
+  );
+  return requiredChecks[slot.role].every((check) => passed.has(check));
+}
+
 export function validateForm(form: ModelForm, role: ModelRole): string {
   if (!form.baseUrl.trim()) return "请填写服务地址";
   try {

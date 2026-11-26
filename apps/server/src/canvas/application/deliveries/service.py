@@ -128,10 +128,10 @@ class Deliveries:
             mutate,
         )
 
-    def render(
+    def render_content(
         self, project_id: str, delivery_id: str, artwork_id: str, draft: Artwork | None = None
-    ) -> bytes:
-        """Render either a saved image or a validated unsaved editing preview."""
+    ) -> tuple[bytes, Artwork]:
+        """Render either a saved image or a validated draft and return its resolved artwork."""
         with self.database.connect() as connection:
             delivery = self.get(connection, project_id, delivery_id)
             artwork = next((item for item in delivery.artworks if item.artwork_id == artwork_id), None)
@@ -140,7 +140,14 @@ class Deliveries:
             artwork = artwork if draft is None else draft
             self.validate_artworks(connection, project_id, [artwork])
             version = self.projects.version(connection, project_id, artwork.asset_version_id)
-        return render_artwork(self.projects.content.read(version), artwork)
+        return render_artwork(self.projects.content.read(version), artwork), artwork
+
+    def render(
+        self, project_id: str, delivery_id: str, artwork_id: str, draft: Artwork | None = None
+    ) -> bytes:
+        """Render either a saved image or a validated unsaved editing preview."""
+        content, _ = self.render_content(project_id, delivery_id, artwork_id, draft)
+        return content
 
     def submit_reviewed(self, execution: Execution, run_id: str | None, request: SubmitDelivery) -> JsonMap:
         """Publish exact reviewed compositions with retry-safe execution authority."""

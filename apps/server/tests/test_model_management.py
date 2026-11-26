@@ -7,10 +7,13 @@ import httpx
 import pytest
 from canvas.api.routes.model_settings import model_router
 from canvas.application.model_settings.service import ModelManagement
+from canvas.bootstrap.container import Services
+from canvas.bootstrap.settings import Settings
 from canvas.contracts.http.commands import Command
 from canvas.contracts.http.model_settings import ActivateModels, DeactivateModel, SaveModel
 from canvas.contracts.http.model_settings import TestModel as ModelTestCommand
 from canvas.domain.errors import CanvasError
+from canvas.domain.executions import Execution
 from canvas.infrastructure.content.store import ContentStore
 from canvas.infrastructure.persistence.database import Database
 from canvas.infrastructure.providers.probes import OpenAIProbe, ProbeResult
@@ -58,7 +61,7 @@ def save_command(service, role="text", **changes):
             "command_id": f"save_{role}_{slot['revision']}",
             "expected_revision": slot["revision"],
             "base_configuration_id": None if basis is None else basis["configuration_id"],
-            "api_type": "openai_chat_completions" if role == "text" else "openai_images",
+            "api_type": "openai_images" if role == "image" else "openai_chat_completions",
             "base_url": "https://provider.example/v1",
             "model_name": "test-model",
             "credential_change": {"operation": "replace", "api_key": "secret-test-key"},
@@ -67,14 +70,14 @@ def save_command(service, role="text", **changes):
     )
 
 
-async def verified_draft(service, role="text"):
-    receipt = service.save(role, save_command(service, role))
+async def verified_draft(service, role="text", **changes):
+    receipt = service.save(role, save_command(service, role, **changes))
     draft = receipt.result["draft"]
-    checks = (
-        ["conversation", "tool_calling", "image_input"]
-        if role == "text"
-        else ["image_generate", "reference_edit"]
-    )
+    checks = {
+        "text": ["conversation", "tool_calling", "image_input"],
+        "vision": ["image_input"],
+        "image": ["image_generate", "reference_edit"],
+    }[role]
     test = service.test(
         role,
         ModelTestCommand(
@@ -273,7 +276,18 @@ async def test_split_checks_reuse_exact_draft_for_activation(management):
     assert management.active("text") is not None
 
 
-async def test_real_protocol_projection_preserves_tool_pairing_and_vision_bytes(management):
+@pytest.mark.parametrize(
+    ("role", "api_type", "base_url", "expected_options"),
+    [
+        ("text", "openai_chat_completions", "https://api.openai.com/v1", {"reasoning_effort": "none"}),
+        ("vision", "openai_chat_completions", "https://API.OPENAI.COM:443/v1/", {"reasoning_effort": "none"}),
+        ("text", "openai_chat_completions", "https://api.openai.com.example/v1", {}),
+        ("text", "volcengine_chat", "https://provider.example/v1", {"thinking": {"type": "disabled"}}),
+    ],
+)
+async def test_real_protocol_projection_preserves_tool_pairing_and_vision_bytes(
+    management, role, api_type, base_url, expected_options
+):
     requests = []
 
     def transport(request):
@@ -282,6 +296,8 @@ async def test_real_protocol_projection_preserves_tool_pairing_and_vision_bytes(
         assert request.url.path == "/v1/chat/completions"
         assert body["max_completion_tokens"] == 2048
         assert request.headers["authorization"] == "Bearer secret-test-key"
+        options = {field: body[field] for field in ("reasoning_effort", "thinking") if field in body}
+        assert options == expected_options
         if "tools" in body:
             response = {
                 "tool_calls": [
@@ -303,11 +319,72 @@ async def test_real_protocol_projection_preserves_tool_pairing_and_vision_bytes(
 
     probe = OpenAIProbe(management.content, httpx.MockTransport(transport))
     management.probe = probe
-    target = await verified_draft(management)
+    target = await verified_draft(
+        management, role, api_type=api_type, base_url=base_url, model_name="gpt-5.6-sol"
+    )
     test = management.test_projection(target["test_ids"][0]).model_dump(mode="json", exclude_unset=True)
     assert test["state"] == "passed"
-    assert test["provider_calls"] == len(requests) == 3
+    assert test["provider_calls"] == len(requests) == (1 if role == "vision" else 3)
     assert all(check["state"] == "passed" for check in test["checks"])
+
+
+@pytest.mark.parametrize(
+    ("role", "api_type", "base_url", "model_name", "expected_options"),
+    [
+        (
+            "text",
+            "openai_chat_completions",
+            "https://api.openai.com/v1",
+            "gpt-5.6-sol",
+            {"reasoning_effort": "none"},
+        ),
+        (
+            "vision",
+            "openai_chat_completions",
+            "https://api.openai.com/v1",
+            "gpt-5.6-sol",
+            {"reasoning_effort": "none"},
+        ),
+        ("text", "openai_chat_completions", "https://api.openai.com.example/v1", "gpt-5.6-sol", None),
+        ("text", "openai_chat_completions", "https://api.openai.com:8443/v1", "gpt-5.6-sol", None),
+        ("text", "openai_chat_completions", "https://api.openai.com/v1/proxy", "gpt-5.6-sol", None),
+        ("text", "openai_chat_completions", "http://api.openai.com/v1", "gpt-5.6-sol", None),
+        ("text", "openai_chat_completions", "https://api.openai.com/v1", "another-model", None),
+        (
+            "text",
+            "volcengine_chat",
+            "https://api.openai.com/v1",
+            "gpt-5.6-sol",
+            {"extra_body": {"thinking": {"type": "disabled"}}},
+        ),
+    ],
+)
+def test_managed_runtime_only_sets_reasoning_for_the_official_gpt_56_sol_binding(
+    management, tmp_path, monkeypatch, role, api_type, base_url, model_name, expected_options
+):
+    services = Services.create(Settings.load(tmp_path))
+    services.management = management
+    saved = management.save(
+        role, save_command(management, role, api_type=api_type, base_url=base_url, model_name=model_name)
+    )
+    draft = saved.result["draft"]
+    execution = Execution(
+        execution_id="execution",
+        project_id="project",
+        message_id="message",
+        input_snapshot={},
+        invocation_id="invocation",
+        model_configuration_id=draft["configuration_id"],
+        model_binding_fingerprint=draft["binding_fingerprint"],
+    )
+
+    def capture_model(**kwargs):
+        return kwargs
+
+    monkeypatch.setattr("canvas.bootstrap.container.OpenAIModelClient", capture_model)
+    options, _limits = services.model_client(execution)
+    assert options["provider_options"] == expected_options
+    assert options["image_input"] == ("supported" if role == "vision" else "unsupported")
 
 
 async def test_timeout_preserves_partial_checks_and_never_repeats_paid_call(management):

@@ -1,8 +1,10 @@
 from typing import Literal, Self
 
 from pydantic import (
+    AwareDatetime,
     Field,
     JsonValue,
+    model_validator,
 )
 
 from canvas.domain.common import JsonMap, Record, now
@@ -59,7 +61,35 @@ class Execution(Record):
     vision_binding_fingerprint: str | None = None
     image_configuration_id: str | None = None
     image_binding_fingerprint: str | None = None
+    started_at: AwareDatetime | None = None
+    finished_at: AwareDatetime | None = None
     created_at: str = Field(default_factory=now)
+
+    @model_validator(mode="after")
+    def validate_timestamps(self) -> Self:
+        """Reject persisted execution intervals whose end precedes their start."""
+        if (
+            self.started_at is not None
+            and self.finished_at is not None
+            and self.finished_at < self.started_at
+        ):
+            raise ValueError("Execution completion cannot precede its start")
+        return self
+
+    def record_start(self, run_id: str, started_at: str) -> Self:
+        """Bind the accepted SDK run and its durable admission timestamp."""
+        if self.state not in {"running", "cancelling"}:
+            raise ValueError("Only an active execution can record an SDK start")
+        if self.run_id is not None and self.run_id != run_id:
+            raise ValueError("Execution run identity cannot change")
+        return type(self).model_validate(
+            {
+                **self.model_dump(),
+                "run_id": run_id,
+                "started_at": started_at,
+                "revision": self.revision + 1,
+            }
+        )
 
     def transition(self, state: ExecutionState, **changes: JsonValue) -> Self:
         """Apply a legal product state transition.
@@ -76,6 +106,8 @@ class Execution(Record):
         """
         if state not in TRANSITIONS.get(self.state, set()):
             raise ValueError(f"Illegal execution transition: {self.state} -> {state}")
+        if state in {"succeeded", "partial", "failed", "cancelled"}:
+            changes.setdefault("finished_at", now())
         return type(self).model_validate(
             {
                 **self.model_dump(),

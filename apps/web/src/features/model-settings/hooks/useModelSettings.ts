@@ -3,7 +3,7 @@ import { useBlocker, useNavigate, useSearchParams } from "react-router-dom";
 import { z } from "zod";
 import { ApiError, read } from "../../../shared/api/index";
 import { modelApiTypesSchema, modelReceiptSchema, modelReturnPath, modelSlotSchema, modelSnapshotSchema, writeModel, type ModelApiTypes, type ModelRole, type ModelSlot, type ModelSnapshot } from "../api";
-import { roles, checkLabels, requiredChecks, formSchema, pendingSchema, storageKey, formFor, slotFor, validateForm, type ModelForm, type TestAction, type PendingCommand } from "../model/form";
+import { roles, checkLabels, requiredChecks, formSchema, pendingSchema, storageKey, formFor, isActivatableDraft, slotFor, validateForm, type ModelForm, type TestAction, type PendingCommand } from "../model/form";
 import { useModelSettingsStream } from "./useModelSettingsStream";
 
 export function useModelSettings() {
@@ -42,6 +42,7 @@ export function useModelSettings() {
   const leaving = useRef<HTMLDialogElement>(null);
   const testDialog = useRef<HTMLDialogElement>(null);
   const dirty = roles.some((role) => forms[role].dirty);
+  const hasActivatableDraft = snapshot?.roles.some(isActivatableDraft) ?? false;
   const blocker = useBlocker(dirty || pending !== null);
 
   const applySnapshot = useCallback((next: ModelSnapshot) => {
@@ -349,6 +350,7 @@ export function useModelSettings() {
   }
 
   async function save(activate: boolean, leave = false) {
+    if (activate && !dirty && !hasActivatableDraft) return;
     setBusy(true);
     setError("");
     try {
@@ -479,5 +481,5 @@ export function useModelSettings() {
     }
   }
 
-  return { ready, snapshot, apiTypes, error, setError, setRetryLoad, leave, returnPath, pending, busy, reconcile, storageError, forms, conflicts, errors, change, askTest, reviewConflict, retryPreview, deactivate, notice, dirty, save, testDialog, setTestAction, testAction, runTest, leaving, blocker, discard };
+  return { ready, snapshot, apiTypes, error, setError, setRetryLoad, leave, returnPath, pending, busy, reconcile, storageError, forms, conflicts, errors, change, askTest, reviewConflict, retryPreview, deactivate, notice, dirty, hasActivatableDraft, save, testDialog, setTestAction, testAction, runTest, leaving, blocker, discard };
 }

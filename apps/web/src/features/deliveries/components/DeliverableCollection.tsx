@@ -6,7 +6,7 @@ import {
   PencilSimple,
   TextT,
 } from "@phosphor-icons/react";
-import type { Artwork, Delivery } from "../model/delivery";
+import { artworkDownloadFilename, type Artwork, type Delivery } from "../model/delivery";
 import { write, type AssetVersion, type Pending } from "../../../shared/api/index";
 import { useDeliveryDraft } from "../hooks/useDeliveryDraft";
 import { ArtworkPreview } from "./ArtworkPreview";
@@ -107,7 +107,7 @@ export function DeliverableCollection({
       if (!ok) return;
       const anchor = document.createElement("a");
       anchor.href = `${base}/artworks/${artwork.artwork_id}/content?revision=${latest.current.revision}`;
-      anchor.download = "";
+      anchor.download = artworkDownloadFilename(artwork);
       anchor.click();
     });
   }

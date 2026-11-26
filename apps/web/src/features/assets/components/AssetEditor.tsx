@@ -22,6 +22,7 @@ import type { AssetVersion, Pending } from "../../../shared/api/index";
 import { contentUrl } from "../api";
 import { draftKey, loadLocal } from "../../../shared/storage/local";
 import { useUndoHistory } from "../../../shared/hooks/useUndoHistory";
+import { ProgressiveImage } from "./ProgressiveImage";
 
 export function AssetEditor({
   projectId,
@@ -255,6 +256,7 @@ export function AssetEditor({
           }}
           style={{
             width: `min(100%, ${(380 * version.width) / version.height}px)`,
+            aspectRatio: `${version.width} / ${version.height}`,
           }}
           onPointerDown={(event) => {
             if (tool === "move" || locked || event.button !== 0) return;
@@ -277,10 +279,12 @@ export function AssetEditor({
             setPreview(null);
           }}
         >
-          <img
+          <ProgressiveImage
             src={contentUrl(projectId, versionId)}
             alt="编辑中的商品图"
             draggable={false}
+            loadingLabel="正在加载当前作品"
+            errorLabel="当前作品加载失败"
           />
           {notes.map((item, i) => (
             <button
@@ -320,7 +324,7 @@ export function AssetEditor({
           )}
         </div>
         <span className="version-badge">
-          {versionLabel(version, versions)}
+          <span>当前作品</span> · <span>{versionLabel(version, versions)}</span>
           {chosen ? " · 已选用" : ""}
         </span>
         <div className="image-toolbar">

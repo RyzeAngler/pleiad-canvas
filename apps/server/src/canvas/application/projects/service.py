@@ -45,7 +45,7 @@ class Projects:
         """Load a workspace and reject writes to an archived project."""
         project = self.database.get(connection, project_id, Project)
         if writable and project.archived_at is not None:
-            raise CanvasError(409, "state_conflict", "Restore this project before editing it.")
+            raise CanvasError(409, "state_conflict", "项目已归档，请先恢复项目再继续编辑。")
         return project
 
     def revision(self, project: Project, expected: int) -> None:
@@ -54,7 +54,7 @@ class Projects:
             raise CanvasError(
                 409,
                 "revision_conflict",
-                "Project changed. Review the latest version.",
+                "项目已被其他操作更新，请核对最新版本后重试。",
                 {
                     "current_revision": project.revision,
                 },
@@ -93,7 +93,11 @@ class Projects:
                 e.state not in {"succeeded", "failed", "partial", "cancelled", "waiting_input"}
                 for e in executions
             ):
-                raise CanvasError(409, "state_conflict", "Resolve active executions before archiving.")
+                raise CanvasError(
+                    409,
+                    "state_conflict",
+                    "项目仍有进行中的任务，请等待完成或停止任务后再归档。",
+                )
             updated = project.model_copy(
                 update={
                     "title": command.title,

@@ -1,7 +1,6 @@
 import { useEffect, useId, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { CaretDown, CircleNotch, WarningCircle, Wrench, Stack, TreeStructure, XCircle } from "@phosphor-icons/react";
 import type { TimelineItem, TimelineMessage, TimelineRun } from "../../../shared/stream/timeline";
-import type { RunEvent } from "../../../shared/stream/contracts";
 import type { AgentTask, AssetVersion, Snapshot } from "../../../shared/api/types";
 import { MessageContent } from "../../../shared/ui/MessageContent";
 import { contentUrl } from "../../assets/api";
@@ -18,11 +17,9 @@ function durationLabel(milliseconds: number) {
   const seconds = milliseconds / 1000;
   return seconds < 60 ? `${Number(seconds.toFixed(1))} 秒` : `${Math.floor(seconds / 60)} 分 ${Math.floor(seconds % 60)} 秒`;
 }
-function elapsed(events: RunEvent[]) {
-  const first = events[0]?.event.timestamp;
-  const last = events.at(-1)?.event.timestamp;
-  if (!first || !last || events.length < 2) return null;
-  const duration = Date.parse(last) - Date.parse(first);
+function elapsedBetween(startedAt?: string | null, finishedAt?: string | null) {
+  if (!startedAt || !finishedAt) return null;
+  const duration = Date.parse(finishedAt) - Date.parse(startedAt);
   return Number.isFinite(duration) && duration >= 0 ? durationLabel(duration) : null;
 }
 function MessageBody({ item, interrupted = false }: { item: TimelineMessage; interrupted?: boolean }) {
@@ -167,10 +164,13 @@ function activityView(runs: TimelineRun[], outcome: ProductState | undefined, fo
   for (const entry of runs) for (const item of entry.items) if (item.kind === "message" && item.duplicateFinal && matchesFormal(item)) compact.set(item.key, "final");
   return {run, terminal, final, current, compact, historyPending, matchingOutcome};
 }
-function runDuration(run?: TimelineRun) {
+function runDuration(run?: TimelineRun, startedAt?: string | null, finishedAt?: string | null) {
   const started = run?.events.find(({event}) => event.kind === "run.started");
   const ended = run?.events.filter(({event}) => ["run.completed", "run.failed", "run.cancelled"].includes(event.kind)).at(-1);
-  return started && ended ? elapsed([started, ended]) : null;
+  return elapsedBetween(
+    started?.event.timestamp ?? startedAt,
+    ended?.event.timestamp ?? finishedAt,
+  );
 }
 function liveStatus(run: TimelineRun | undefined, outcome: ProductState | undefined, current: TimelineMessage | undefined, blocks: ProcessBlock[], primary: boolean) {
   if (outcome === "cancelling" || outcome === "stopping") return "正在停止";
@@ -243,15 +243,16 @@ function WorkRecord({ blocks, projectId, versions, duration, failedRun, timeline
     </div>}
   </section>;
 }
-export function AgentTimeline({ timeline, projectId, versions = [], outcome, outcomeRunId, finalMessages = [], children, taskEntries = [], primary = false, progressNote, resultFirst = false, clarification = false }: {
+export function AgentTimeline({ timeline, projectId, versions = [], outcome, outcomeRunId, startedAt, finishedAt, finalMessages = [], children, taskEntries = [], primary = false, progressNote, resultFirst = false, clarification = false }: {
   timeline: Timeline; projectId?: string; versions?: AssetVersion[]; outcome?: ProductState; outcomeRunId?: string | null;
+  startedAt?: string | null; finishedAt?: string | null;
   finalMessages?: { key: string; text: string }[]; children?: ReactNode; taskEntries?: TaskEntry[]; primary?: boolean; progressNote?: string; resultFirst?: boolean; clarification?: boolean;
 }) {
   const [receiptOpen, setReceiptOpen] = useState<boolean | null>(null);
   const [openGroups, setOpenGroups] = useState<Record<string, boolean>>({});
   const {run, terminal, final, current, compact, historyPending, matchingOutcome} = activityView(timeline.runs, outcome, finalMessages, outcomeRunId, Boolean(timeline.loading || timeline.hasMore || timeline.error));
   const expanded = receiptOpen ?? Boolean(terminal && Object.values(openGroups).some(Boolean));
-  const started = run?.events.find(({event}) => event.kind === "run.started")?.event.timestamp;
+  const started = run?.events.find(({event}) => event.kind === "run.started")?.event.timestamp ?? startedAt;
   const activeStart = !terminal && started ? Date.parse(started) : null;
   const [now, setNow] = useState(() => Date.now());
   useEffect(() => {
@@ -260,7 +261,7 @@ export function AgentTimeline({ timeline, projectId, versions = [], outcome, out
     const timer = window.setInterval(() => setNow(Date.now()), 1000);
     return () => window.clearInterval(timer);
   }, [activeStart]);
-  const duration = terminal ? runDuration(run) : activeStart !== null && Number.isFinite(activeStart) && now >= activeStart ? durationLabel(now - activeStart) : null;
+  const duration = terminal ? runDuration(run, startedAt, finishedAt) : activeStart !== null && Number.isFinite(activeStart) && now >= activeStart ? durationLabel(now - activeStart) : null;
   const blocks = processBlocks(timeline.runs, compact, taskEntries);
   const initial = blocks[0]?.kind === "message" ? blocks[0] : undefined;
   const history = initial ? blocks.slice(1) : blocks;

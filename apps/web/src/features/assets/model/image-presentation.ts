@@ -19,3 +19,15 @@ export function versionLabel(version: AssetVersion, versions: AssetVersion[]) {
   );
   return `V${outputs.findIndex((v) => v.asset_version_id === version.asset_version_id) + 1}`;
 }
+
+export function comparisonSourceLabel(
+  version: AssetVersion,
+  versions: AssetVersion[],
+  position: "comparison" | "current",
+) {
+  const label = versionLabel(version, versions);
+  if (position === "current") return `当前选中 · ${label}`;
+  return version.role === "generated"
+    ? `对比版本 · ${label}`
+    : `对比参考 · ${label}`;
+}

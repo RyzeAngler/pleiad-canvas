@@ -33,6 +33,8 @@ export function ArtworkPreview({
 }) {
   const [url, setUrl] = useState("");
   const [error, setError] = useState("");
+  const [loadedImageSrc, setLoadedImageSrc] = useState("");
+  const [failedImageSrc, setFailedImageSrc] = useState("");
   const [rendered, setRendered] = useState<Artwork | null>(modified ? null : artwork);
   const stageRef = useRef<HTMLDivElement>(null);
   const dragState = useRef<{
@@ -110,6 +112,12 @@ export function ArtworkPreview({
   }, [projectId, delivery.delivery_id, artwork, modified]);
 
   const savedContentSrc = `/api/v1/projects/${projectId}/deliveries/${delivery.delivery_id}/artworks/${artwork.artwork_id}/content?revision=${delivery.revision}`;
+  const imageSrc = modified && url ? url : savedContentSrc;
+  const imageState = loadedImageSrc === imageSrc
+    ? "loaded"
+    : failedImageSrc === imageSrc
+      ? "error"
+      : "loading";
   const isUpdating = modified && rendered !== artwork && !error;
 
   function beginDrag(
@@ -166,15 +174,31 @@ export function ArtworkPreview({
   return (
     <div
       className={`artwork-preview${interactive ? " is-interactive" : ""}`}
-      aria-busy={isUpdating}
+      aria-busy={isUpdating || imageState === "loading"}
+      data-image-state={imageState}
     >
+      {imageState === "loading" && (
+        <span className="progressive-image-placeholder" role="status">
+          正在加载作品预览
+        </span>
+      )}
       <div className="artwork-stage" ref={stageRef}>
         <img
-          src={modified && url ? url : savedContentSrc}
+          src={imageSrc}
           alt={artwork.title}
+          className="progressive-image"
+          data-image-state={imageState}
           draggable={false}
+          onLoad={() => {
+            setLoadedImageSrc(imageSrc);
+            setFailedImageSrc("");
+          }}
+          onError={() => {
+            setLoadedImageSrc("");
+            setFailedImageSrc(imageSrc);
+          }}
         />
-        {interactive && artwork.layers.length > 0 && (
+        {interactive && imageState === "loaded" && artwork.layers.length > 0 && (
           <div className="canvas-layer-guides" aria-label="画布图层定位层">
             {artwork.layers.map((layer) => {
               const isDragging = dragOffset?.layerId === layer.layer_id;
@@ -208,6 +232,11 @@ export function ArtworkPreview({
           </div>
         )}
       </div>
+      {imageState === "error" && (
+        <span className="progressive-image-error" role="alert">
+          作品预览加载失败
+        </span>
+      )}
       {isUpdating && (
         <span className="preview-updating" role="status">
           更新预览…

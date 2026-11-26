@@ -159,6 +159,7 @@ export function ProjectSetupDrawer({
           <h3>默认提示词与商品事实</h3>
           <label>默认视觉提示词
             <textarea ref={promptField} value={values.default_prompt} rows={3} maxLength={4000} disabled={disabled}
+              placeholder="填写跨轮次复用的视觉基调、光影氛围与构图规范，例如：极简棚拍、柔和侧光、保留商品真实材质与细节"
               onChange={(event) => update({ default_prompt: event.target.value })} />
           </label>
           {!values.default_prompt && (
@@ -173,10 +174,12 @@ export function ProjectSetupDrawer({
           )}
           <label>品牌禁忌
             <textarea value={values.brand_constraints} rows={2} maxLength={2000} disabled={disabled}
+              placeholder="填写必须遵守的品牌规范与禁用项，例如：禁止改动商品结构与包装标识，禁用医疗功效及极限词"
               onChange={(event) => update({ brand_constraints: event.target.value })} />
           </label>
           <label>已核实的商品卖点
             <textarea value={values.product_notes} rows={2} maxLength={2000} disabled={disabled}
+              placeholder="仅填写已确认的商品规格、材质、成分及适用场景；未确认信息请留空"
               onChange={(event) => update({ product_notes: event.target.value })} />
           </label>
         </section>

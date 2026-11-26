@@ -94,7 +94,23 @@ class Owner:
             )
             return updated
 
-    def finish(self, execution_id: str, receipt: RunReceipt) -> None:
+    def record_start(self, execution_id: str, run_id: str, started_at: str) -> Execution:
+        """Persist the SDK run identity and admission time before awaiting its outcome."""
+        with self.database.connect(write=True) as connection:
+            current = self.database.get(connection, execution_id, Execution)
+            updated = current.record_start(run_id, started_at)
+            self.database.put(connection, "execution", execution_id, updated)
+            self.database.emit(
+                connection,
+                updated.project_id,
+                "execution.updated",
+                execution_id,
+                updated.revision,
+                {"state": updated.state},
+            )
+            return updated
+
+    def finish(self, execution_id: str, receipt: RunReceipt, started_at: str | None = None) -> None:
         """Project a terminal SDK receipt and its reply exactly once into product state."""
         with self.database.connect(write=True) as connection:
             current = self.database.get(connection, execution_id, Execution)
@@ -143,6 +159,8 @@ class Owner:
                 reason=reason,
                 run_id=receipt.run_id,
                 usage=receipt.usage.model_dump(mode="json"),
+                started_at=current.started_at.isoformat() if current.started_at is not None else started_at,
+                finished_at=receipt.completed_at.isoformat(),
             )
             project = self.database.get(connection, current.project_id, Project)
             if receipt.state == "succeeded" and (not clarifying or awaiting_input):
@@ -209,7 +227,11 @@ class Owner:
                 else:
                     self.change(execution.execution_id, "blocked", "owner_interrupted_before_sdk_acceptance")
             elif snapshot.receipt is not None:
-                self.finish(execution.execution_id, snapshot.receipt)
+                self.finish(
+                    execution.execution_id,
+                    snapshot.receipt,
+                    snapshot.accepted_at.isoformat(),
+                )
             else:
                 self.change(execution.execution_id, "blocked", "invocation_outcome_unknown")
 
@@ -264,6 +286,8 @@ class Owner:
             self.change(current.execution_id, "blocked", "main_session_requires_reconciliation")
             return
         handle = await self.coordinator.start(project, current)
+        run_snapshot = await handle.session.store.run(handle.session.session_id, handle.run_id)
+        self.record_start(current.execution_id, handle.run_id, run_snapshot.accepted_at.isoformat())
         self.handles[current.execution_id] = handle
 
         async def stop_when_requested() -> None:
@@ -287,7 +311,11 @@ class Owner:
             result = RunResult(snapshot.receipt)
         await self.coordinator.task_records.sync(current.project_id)
         if isinstance(result, RunResult):
-            self.finish(current.execution_id, result.receipt)
+            self.finish(
+                current.execution_id,
+                result.receipt,
+                run_snapshot.accepted_at.isoformat(),
+            )
         else:
             self.change(current.execution_id, "blocked", "unexpected_sdk_suspension")
 

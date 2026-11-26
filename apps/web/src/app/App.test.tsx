@@ -302,8 +302,8 @@ it("reuses the persisted creation command after a refresh", async () => {
       return response({ items: [], next_cursor: null });
     return response({ conversation: false });
   });
-  mount();
-  fireEvent.click(await screen.findByText("核验并重试原请求"));
+  mount("/");
+  fireEvent.click(await screen.findByRole("button", { name: "重试原请求" }));
   await waitFor(() =>
     expect(localStorage.getItem("canvas:create-project")).toBe(null),
   );
@@ -339,163 +339,60 @@ it("keeps a pending command recoverable when its composer draft is malformed", a
 });
 
 describe("Home creation", () => {
-  it("resumes an interrupted image-only project without discarding edited home input", async () => {
-    localStorage.setItem(
-      "canvas:home",
-      JSON.stringify({ text: "", projectId: "project_a" }),
-    );
-    localStorage.setItem(
-      draftKey("project_a", "composer"),
-      JSON.stringify({ text: "继续整理商品", attachments: [] }),
-    );
+  it("resumes an interrupted image-only project without discarding the workspace draft", async () => {
+    localStorage.setItem("canvas:home", JSON.stringify({ text: "", projectId: "project_a" }));
+    localStorage.setItem(draftKey("project_a", "composer"), JSON.stringify({ text: "继续整理商品", attachments: [] }));
     mount("/");
-    const resume = await screen.findByRole("button", { name: "继续项目" });
-    expect(
-      (screen.getByLabelText("首页创作需求") as HTMLTextAreaElement).disabled,
-    ).toBe(true);
-    expect((resume as HTMLButtonElement).disabled).toBe(false);
+    const resume = await screen.findByRole("link", { name: "查看已创建项目" });
     fireEvent.click(resume);
-    expect(
-      ((await screen.findByLabelText("创作需求")) as HTMLTextAreaElement).value,
-    ).toBe("继续整理商品");
-    expect(
-      fetchMock.mock.calls.some((call) => call[1]?.method === "POST"),
-    ).toBe(false);
-  });
-  it("fills a task request and keeps the empty home free of development copy", async () => {
-    fetchMock.mockImplementation((url: string) =>
-      url.endsWith("/projects")
-        ? response({ items: [], next_cursor: null })
-        : response({ csrf_token: "token" }),
-    );
-    mount("/");
-    const begin = await screen.findByRole("button", { name: "开始创作" });
-    expect(screen.queryByLabelText("首页创作需求")).toBeNull();
+    expect(((await screen.findByLabelText("创作需求")) as HTMLTextAreaElement).value).toBe("继续整理商品");
     expect(fetchMock.mock.calls.some((call) => call[1]?.method === "POST")).toBe(false);
-    fireEvent.click(begin);
-    fireEvent.click(await screen.findByText("商品文案"));
-    expect(
-      (screen.getByLabelText("首页创作需求") as HTMLTextAreaElement).value,
-    ).toBe("商品文案");
-    expect(screen.queryByText("还没有项目")).toBeNull();
-    expect(screen.queryByText("开发预览")).toBe(null);
-    expect(screen.queryByText("给好商品，一个好画面。")).toBe(null);
   });
 
-  it("starts a new project after handing an unconfigured request to the workspace", async () => {
-    let created = 0;
-    fetchMock.mockImplementation((url: string, options?: RequestInit) => {
-      if (url.endsWith("/session")) return response({ csrf_token: "token" });
-      if (url.endsWith("/projects") && options?.method === "POST") {
-        created += 1;
-        return response({
-          command_id: JSON.parse(String(options.body)).command_id,
-          duplicate: false,
-          event_sequence: created,
-          result: { project_id: created === 1 ? "project_a" : "project_b" },
-        });
-      }
-      if (url.endsWith("/messages"))
-        return response(
-          {
-            error: { message: "请配置文本模型", code: "model_not_configured" },
-          },
-          409,
-        );
-      if (url.endsWith("/projects"))
-        return response({ items: [], next_cursor: null });
-      if (url.endsWith("/snapshot"))
-        return response(
-          snapshot(url.includes("project_b") ? "project_b" : "project_a"),
-        );
-      return response({ conversation: false });
-    });
+  it("shows the ready composer and fills a complete recipe without creating projects", async () => {
+    fetchMock.mockImplementation((url: string) => url.endsWith("/projects")
+      ? response({ items: [], next_cursor: null }) : response({ csrf_token: "token" }));
     mount("/");
-    fireEvent.click(await screen.findByRole("button", { name: "开始创作" }));
-    fireEvent.change(await screen.findByLabelText("首页创作需求"), {
-      target: { value: "第一件商品" },
-    });
-    fireEvent.click(screen.getByRole("button", { name: "开始" }));
-    expect(
-      ((await screen.findByLabelText("创作需求")) as HTMLTextAreaElement).value,
-    ).toBe("第一件商品");
-    fireEvent.click(screen.getByLabelText("首页"));
-    fireEvent.click(await screen.findByRole("button", { name: "开始创作" }));
-    fireEvent.change(await screen.findByLabelText("首页创作需求"), {
-      target: { value: "第二件商品" },
-    });
-    fireEvent.click(screen.getByRole("button", { name: "开始" }));
-    await waitFor(() => expect(created).toBe(2));
-    expect(
-      ((await screen.findByLabelText("创作需求")) as HTMLTextAreaElement).value,
-    ).toBe("第二件商品");
-    const requests = fetchMock.mock.calls.filter(
-      (call) => call[0].endsWith("/projects") && call[1]?.method === "POST",
-    );
-    expect(requests.map((call) => JSON.parse(call[1].body).title)).toEqual([
-      "第一件商品",
-      "第二件商品",
-    ]);
+    expect(await screen.findByLabelText("首页创作需求")).toBeTruthy();
+    expect((screen.getByRole("button", { name: "开始创作" }) as HTMLButtonElement).disabled).toBe(true);
+    fireEvent.click(screen.getByRole("button", { name: "小红书种草图文" }));
+    expect((screen.getByLabelText("首页创作需求") as HTMLTextAreaElement).value).toContain("不虚构使用体验和功效");
+    expect(fetchMock.mock.calls.some((call) => call[1]?.method === "POST")).toBe(false);
+    expect(screen.queryByRole("dialog", { name: "新建商品项目" })).toBeNull();
   });
 
-  it("carries the request and original pending identity when browser storage is denied", async () => {
-    vi.stubGlobal("localStorage", {
-      getItem: () => {
-        throw new Error("denied");
-      },
-      setItem: () => {
-        throw new Error("denied");
-      },
-      removeItem: () => {
-        throw new Error("denied");
-      },
-    });
-    let messageCommand = "";
+  it("keeps unconfigured requests on home and retries the same target without duplicate creation", async () => {
+    let configured = false;
     fetchMock.mockImplementation((url: string, options?: RequestInit) => {
       if (url.endsWith("/session")) return response({ csrf_token: "token" });
-      if (url.endsWith("/projects") && options?.method === "POST")
-        return response({
-          command_id: JSON.parse(String(options.body)).command_id,
-          duplicate: false,
-          event_sequence: 1,
-          result: { project_id: "project_a" },
-        });
-      if (url.endsWith("/messages")) {
-        messageCommand = JSON.parse(String(options?.body)).command_id;
-        return Promise.reject(new TypeError("connection lost"));
-      }
-      if (url.includes("/commands/"))
-        return response({
-          command_id: messageCommand,
-          duplicate: false,
-          event_sequence: 2,
-          result: { execution_id: "execution_a" },
-        });
+      if (url.endsWith("/projects") && options?.method === "POST") return response({
+        command_id: JSON.parse(String(options.body)).command_id, duplicate: false, event_sequence: 1,
+        result: { project_id: "project_a" },
+      });
+      if (url.endsWith("/messages")) return configured ? response({
+        command_id: JSON.parse(String(options?.body)).command_id, duplicate: false, event_sequence: 2,
+        result: { execution_id: "execution_a" },
+      }) : response({ error: { message: "请配置文本模型", code: "model_not_configured" } }, 409);
+      if (url.endsWith("/projects")) return response({ items: [snapshot().project], next_cursor: null });
       if (url.endsWith("/snapshot")) return response(snapshot());
-      if (url.endsWith("/projects"))
-        return response({ items: [], next_cursor: null });
-      return response({ conversation: false });
+      return response({ conversation: true });
     });
     mount("/");
-    fireEvent.click(await screen.findByRole("button", { name: "开始创作" }));
-    fireEvent.change(await screen.findByLabelText("首页创作需求"), {
-      target: { value: "保留请求" },
-    });
-    fireEvent.click(screen.getByRole("button", { name: "开始" }));
-    const editor = await screen.findByLabelText("创作需求");
-    expect((editor as HTMLTextAreaElement).value).toBe("保留请求");
-    expect(await screen.findByText("核验原请求")).toBeTruthy();
-    fireEvent.click(screen.getByText("核验原请求"));
-    await waitFor(() =>
-      expect(
-        (screen.getByLabelText("创作需求") as HTMLTextAreaElement).value,
-      ).toBe(""),
-    );
-    expect(
-      fetchMock.mock.calls.some((call) =>
-        call[0].endsWith(`/commands/${messageCommand}`),
-      ),
-    ).toBe(true);
+    fireEvent.change(await screen.findByLabelText("首页创作需求"), { target: { value: "第一件商品" } });
+    fireEvent.click(screen.getByRole("button", { name: "开始创作" }));
+    await screen.findByText("请配置文本模型");
+    expect((screen.getByLabelText("首页创作需求") as HTMLTextAreaElement).value).toBe("第一件商品");
+    configured = true;
+    fireEvent.click(screen.getByRole("button", { name: "重试原请求" }));
+    await screen.findByLabelText("创作需求");
+    const creates = fetchMock.mock.calls.filter((call) => call[0].endsWith("/projects") && call[1]?.method === "POST");
+    expect(creates).toHaveLength(1);
+    const messages = fetchMock.mock.calls.filter((call) => call[0].endsWith("/messages"));
+    expect(JSON.parse(messages[0][1].body)).toEqual(JSON.parse(messages[1][1].body));
+    fireEvent.click(screen.getByRole("button", { name: "新创作" }));
+    const home = await screen.findByLabelText("首页创作需求");
+    expect(document.activeElement).toBe(home);
+    expect((home as HTMLTextAreaElement).value).toBe("");
   });
 });
 

@@ -62,6 +62,7 @@ def test_product_revision_cas_and_immutable_input_snapshot(projects):
     with pytest.raises(CanvasError) as captured:
         projects.revise(project_id, first.model_copy(update={"command_id": "stale"}))
     assert captured.value.code == "revision_conflict"
+    assert captured.value.message == "项目已被其他操作更新，请核对最新版本后重试。"
     projects.revise(
         project_id, first.model_copy(update={"command_id": "new", "expected_revision": 2, "facts": []})
     )
@@ -90,6 +91,23 @@ def test_competing_project_revisions_have_one_winner(projects):
         results = list(pool.map(revise, ["a", "b"]))
     assert sorted(results) == ["accepted", "revision_conflict"]
     assert projects.snapshot(project_id).project.revision == 2
+
+
+def test_project_update_revision_conflict_has_actionable_chinese_message(projects):
+    project_id = create(projects)
+    projects.update(
+        project_id,
+        UpdateProject(command_id="rename", expected_revision=1, title="新标题", archived=False),
+    )
+
+    with pytest.raises(CanvasError) as captured:
+        projects.update(
+            project_id,
+            UpdateProject(command_id="stale-rename", expected_revision=1, title="旧标题", archived=False),
+        )
+
+    assert captured.value.code == "revision_conflict"
+    assert captured.value.message == "项目已被其他操作更新，请核对最新版本后重试。"
 
 
 def test_exif_original_preserved_and_cross_project_reference_rejected(projects):
@@ -162,18 +180,20 @@ def test_archive_preserves_content_and_rejects_new_writes(projects):
     projects.update(
         project_id, UpdateProject(command_id="archive", expected_revision=1, title="杯具", archived=True)
     )
-    with pytest.raises(CanvasError, match="Restore"):
+    with pytest.raises(CanvasError, match="项目已归档，请先恢复项目再继续编辑。") as archived:
         projects.send(project_id, SendMessage(command_id="message", text="你好", attachment_version_ids=[]))
+    assert archived.value.code == "state_conflict"
     projects.update(
         project_id, UpdateProject(command_id="restore", expected_revision=2, title="新标题", archived=False)
     )
     assert projects.snapshot(project_id).project.title == "新标题"
     projects.send(project_id, SendMessage(command_id="message", text="你好", attachment_version_ids=[]))
-    with pytest.raises(CanvasError, match="active"):
+    with pytest.raises(CanvasError, match="项目仍有进行中的任务，请等待完成或停止任务后再归档。") as active:
         projects.update(
             project_id,
             UpdateProject(command_id="archive2", expected_revision=3, title="新标题", archived=True),
         )
+    assert active.value.code == "state_conflict"
 
 
 def test_snapshot_watermark_and_project_filtered_gaps(projects):

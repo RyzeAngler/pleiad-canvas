@@ -41,3 +41,17 @@ export const deliverySchema = z
   }));
 export type Delivery = z.infer<typeof deliverySchema>;
 export type Artwork = Delivery["artworks"][number];
+
+// eslint-disable-next-line no-control-regex
+const UNSAFE_FILENAME_CHARS = /[<>:"/\\|?*\u0000-\u001f\u007f]+/g;
+
+export function artworkDownloadFilename(artwork: Pick<Artwork, "artwork_id" | "title">): string {
+  const cleaned = artwork.title
+    .replace(UNSAFE_FILENAME_CHARS, " ")
+    .replace(/\s+/g, " ")
+    .trim()
+    .replace(/^\.+|\.+$/g, "")
+    .slice(0, 80)
+    .trim();
+  return `${cleaned || artwork.artwork_id}.png`;
+}

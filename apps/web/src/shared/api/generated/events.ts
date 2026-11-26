@@ -1032,6 +1032,16 @@ export interface components {
              * @default null
              */
             image_binding_fingerprint: string | null;
+            /**
+             * Started At
+             * @default null
+             */
+            started_at: string | null;
+            /**
+             * Finished At
+             * @default null
+             */
+            finished_at: string | null;
             /** Created At */
             created_at?: string;
         };

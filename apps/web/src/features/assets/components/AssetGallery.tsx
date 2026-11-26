@@ -4,8 +4,9 @@ import { Check, X, CaretDown } from "@phosphor-icons/react";
 import { type AssetVersion, type Pending, type Snapshot } from "../../../shared/api/index";
 import { contentUrl } from "../api";
 import { AssetEditor } from "./AssetEditor";
+import { ProgressiveImage } from "./ProgressiveImage";
 import type { AnnotationRef } from "../model/annotations";
-import { versionLabel, visibleImages } from "../model/image-presentation";
+import { comparisonSourceLabel, versionLabel, visibleImages } from "../model/image-presentation";
 export function AssetGallery({
   projectId,
   versions: suppliedVersions,
@@ -121,19 +122,27 @@ export function AssetGallery({
           </div>
           <div className="comparison-images">
             <figure>
-              <img
-                src={contentUrl(projectId, left.asset_version_id)}
-                alt={`左侧${versionLabel(left, candidates)}`}
-              />
-              <figcaption>{versionLabel(left, candidates)}</figcaption>
+              <div className="comparison-image-frame">
+                <ProgressiveImage
+                  src={contentUrl(projectId, left.asset_version_id)}
+                  alt={`左侧${versionLabel(left, candidates)}`}
+                  loadingLabel="正在加载对比图片"
+                  errorLabel="对比图片加载失败"
+                />
+              </div>
+              <figcaption>{comparisonSourceLabel(left, candidates, "comparison")}</figcaption>
             </figure>
             <figure>
-              <img
-                src={contentUrl(projectId, version.asset_version_id)}
-                alt={`右侧${versionLabel(version, candidates)}`}
-              />
+              <div className="comparison-image-frame">
+                <ProgressiveImage
+                  src={contentUrl(projectId, version.asset_version_id)}
+                  alt={`右侧${versionLabel(version, candidates)}`}
+                  loadingLabel="正在加载当前图片"
+                  errorLabel="当前图片加载失败"
+                />
+              </div>
               <figcaption className="comparison-result">
-                {versionLabel(version, candidates)}
+                {comparisonSourceLabel(version, candidates, "current")}
                 <button
                   disabled={locked || chosen}
                   onClick={() =>
@@ -195,9 +204,10 @@ export function AssetGallery({
                   }}
                   aria-label={`查看图片 ${i + 2}`}
                 >
-                  <img
+                  <ProgressiveImage
                     src={contentUrl(projectId, v.asset_version_id)}
                     alt={`图片 ${i + 2}`}
+                    loadingLabel={`正在加载图片 ${i + 2}`}
                   />
                   <span>{versionLabel(v, snapshot.asset_versions)}</span>
                 </button>

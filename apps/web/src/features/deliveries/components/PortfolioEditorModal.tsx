@@ -9,7 +9,7 @@ import {
   BoundingBox,
   DownloadSimple,
 } from "@phosphor-icons/react";
-import type { Artwork, Delivery } from "../model/delivery";
+import { artworkDownloadFilename, type Artwork, type Delivery } from "../model/delivery";
 import type { AssetVersion } from "../../../shared/api/index";
 import { ArtworkPreview } from "./ArtworkPreview";
 import { LayerInspector } from "./LayerInspector";
@@ -407,7 +407,7 @@ export function PortfolioEditorModal({
                 <a
                   className="button"
                   href={`${base}/artworks/${artwork.artwork_id}/content?revision=${draft.revision}`}
-                  download
+                  download={artworkDownloadFilename(artwork)}
                   onClick={(event) => {
                     event.preventDefault();
                     onDownloadArtwork(artwork);

@@ -1,3 +1,6 @@
+import re
+from urllib.parse import quote
+
 from fastapi import APIRouter
 from fastapi.responses import Response
 
@@ -5,6 +8,17 @@ from canvas.application.deliveries.service import Deliveries
 from canvas.contracts.http.commands import PreviewArtwork, SaveDelivery
 from canvas.contracts.http.responses import Receipt
 from canvas.domain.common import Identifier
+
+_UNSAFE_FILENAME_CHARS = re.compile(r'[<>:"/\\|?*\x00-\x1f\x7f]+')
+
+
+def artwork_content_disposition(artwork_id: str, title: str) -> str:
+    """Build an inline RFC 5987 Content-Disposition header with a safe download filename."""
+    fallback = f"{artwork_id}.png"
+    cleaned = _UNSAFE_FILENAME_CHARS.sub(" ", title).strip().strip(".")
+    cleaned = re.sub(r"\s+", " ", cleaned)[:80].strip()
+    display = f"{cleaned}.png" if cleaned else fallback
+    return f"inline; filename=\"{fallback}\"; filename*=UTF-8''{quote(display, safe='')}"
 
 
 def deliveries_router(deliveries: Deliveries) -> APIRouter:
@@ -23,7 +37,12 @@ def deliveries_router(deliveries: Deliveries) -> APIRouter:
     )
     def artwork_content(project_id: Identifier, delivery_id: Identifier, artwork_id: Identifier) -> Response:
         """Render the saved composition with the same renderer as its preview."""
-        return Response(deliveries.render(project_id, delivery_id, artwork_id), media_type="image/png")
+        content, artwork = deliveries.render_content(project_id, delivery_id, artwork_id)
+        return Response(
+            content,
+            media_type="image/png",
+            headers={"Content-Disposition": artwork_content_disposition(artwork.artwork_id, artwork.title)},
+        )
 
     @router.post(
         "/api/v1/projects/{project_id}/deliveries/{delivery_id}/artworks/{artwork_id}/previews",

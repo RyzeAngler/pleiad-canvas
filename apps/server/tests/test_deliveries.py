@@ -328,3 +328,36 @@ def test_http_delivery_snapshot_legacy_save_and_plain_literal_save_share_publica
     restored = client.get("/api/v1/commands/http-plain").json()["result"]
     assert restored["publication_text"] == literal and restored["publication_format"] == "plain"
     assert client.get(f"/api/v1/projects/{project_id}/snapshot").json()["deliveries"][0] == restored
+
+
+def test_http_artwork_content_sets_safe_inline_download_filename(projects, client):
+    from urllib.parse import quote
+
+    project_id, _, artwork, _, delivery_id = portfolio(projects)
+    response = client.get(
+        f"/api/v1/projects/{project_id}/deliveries/{delivery_id}/artworks/{artwork.artwork_id}/content"
+    )
+    assert response.status_code == 200
+    assert response.headers["content-type"] == "image/png"
+    disposition = response.headers["content-disposition"]
+    assert disposition.startswith(f'inline; filename="{artwork.artwork_id}.png"; ')
+    assert f"filename*=UTF-8''{quote(artwork.title + '.png', safe='')}" in disposition
+
+    unsafe = artwork.model_copy(update={"title": '秋冬/主图:"测试"\r\n封面'})
+    saved = client.put(
+        f"/api/v1/projects/{project_id}/deliveries/{delivery_id}",
+        json={
+            "command_id": "unsafe-title",
+            "expected_revision": 1,
+            "title": "上新图文",
+            "publication_format": "plain",
+            "publication_text": "正文",
+            "artworks": [unsafe.model_dump(mode="json")],
+        },
+    )
+    assert saved.status_code == 200
+    sanitized = client.get(
+        f"/api/v1/projects/{project_id}/deliveries/{delivery_id}/artworks/{artwork.artwork_id}/content"
+    ).headers["content-disposition"]
+    assert "\r" not in sanitized and "\n" not in sanitized
+    assert f"filename*=UTF-8''{quote('秋冬 主图 测试 封面.png', safe='')}" in sanitized

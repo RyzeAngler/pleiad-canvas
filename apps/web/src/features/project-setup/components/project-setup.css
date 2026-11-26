@@ -53,6 +53,11 @@
   background: var(--accent-soft);
   color: var(--accent-hover);
 }
+.project-setup-summary > span.setup-style-badge,
+.project-setup-summary > span.setup-history-badge {
+  background: var(--info-soft);
+  color: var(--info);
+}
 .project-setup-summary > span.setup-dirty-badge {
   background: var(--warning-soft);
   color: var(--warning);
@@ -278,18 +283,28 @@
       "composer" auto / minmax(0, 1fr);
   }
   .project-setup-drawer {
-    grid-area: 2 / 1 / 4 / 2;
+    grid-area: 1 / 1 / 4 / 2;
     border-left: 0;
+  }
+  .has-setup-drawer > .project-setup-bar {
+    visibility: hidden;
   }
   .has-setup-drawer .conversation-body,
   .has-setup-drawer .composer-dock {
     visibility: hidden;
   }
   .project-setup-summary {
-    column-gap: 5px;
+    flex-wrap: nowrap;
+    gap: 5px;
+    overflow-x: auto;
+    overscroll-behavior-inline: contain;
+    scrollbar-width: none;
   }
-  .project-setup-summary strong {
-    flex: 1 0 100%;
+  .project-setup-summary::-webkit-scrollbar {
+    display: none;
+  }
+  .project-setup-summary > * {
+    flex: 0 0 auto;
   }
 }
 @media (max-width: 380px) {

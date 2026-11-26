@@ -221,11 +221,71 @@ it("resumes native execution despite a stale paused product snapshot", () => {
 
 it("measures real elapsed time and stops at the actual terminal timestamp", () => {
   vi.useFakeTimers(); vi.setSystemTime(new Date("2026-11-16T00:00:02Z"));
-  const events = [runEvent(1, {kind: "run.started"})]; const view = render(<AgentTimeline timeline={timeline(events)} />);
+  const events = [runEvent(1, {kind: "run.started"})]; const view = render(
+    <AgentTimeline
+      timeline={timeline(events)}
+      startedAt="2026-11-15T23:00:00Z"
+      finishedAt="2026-11-16T01:00:00Z"
+    />,
+  );
   expect(screen.getByText("用时 2 秒")).toBeTruthy();
   act(() => vi.advanceTimersByTime(3000)); expect(screen.getByText("用时 5 秒")).toBeTruthy();
-  events.push(runEvent(2, {kind: "run.completed", timestamp: "2026-11-16T00:00:05Z"})); view.rerender(<AgentTimeline timeline={timeline(events)} />);
+  events.push(runEvent(2, {kind: "run.completed", timestamp: "2026-11-16T00:00:05Z"})); view.rerender(
+    <AgentTimeline
+      timeline={timeline(events)}
+      startedAt="2026-11-15T23:00:00Z"
+      finishedAt="2026-11-16T01:00:00Z"
+    />,
+  );
   expect(screen.getByText("用时 5 秒")).toBeTruthy(); expect(vi.getTimerCount()).toBe(0);
+});
+
+it("falls back to the persisted start when terminal history has no run start", () => {
+  render(
+    <AgentTimeline
+      timeline={timeline([runEvent(2, {kind: "run.completed", timestamp: "2026-11-16T00:00:05Z"})])}
+      outcome="succeeded"
+      startedAt="2026-11-16T00:00:00Z"
+      finishedAt="2026-11-16T00:00:09Z"
+    />,
+  );
+  expect(screen.getByText("用时 5 秒")).toBeTruthy();
+});
+
+it("keeps a refreshed paused run frozen until resume then continues from its persisted start", () => {
+  vi.useFakeTimers();
+  vi.setSystemTime(new Date("2026-11-16T00:00:10Z"));
+  const paused = [runEvent(2, {kind: "run.paused", timestamp: "2026-11-16T00:00:04Z", interruption_ids: ["pause"]})];
+  const view = render(
+    <AgentTimeline timeline={timeline(paused)} outcome="paused" startedAt="2026-11-16T00:00:00Z" />,
+  );
+  expect(screen.queryByText(/^用时 /)).toBeNull();
+  expect(vi.getTimerCount()).toBe(0);
+
+  view.rerender(
+    <AgentTimeline
+      timeline={timeline([...paused, runEvent(3, {kind: "run.resumed", timestamp: "2026-11-16T00:00:08Z"})])}
+      outcome="paused"
+      startedAt="2026-11-16T00:00:00Z"
+    />,
+  );
+  expect(document.querySelector(".agent-timeline.settled")).toBeNull();
+  expect(screen.getByText("用时 10 秒")).toBeTruthy();
+  expect(vi.getTimerCount()).toBe(1);
+  act(() => vi.advanceTimersByTime(2000));
+  expect(screen.getByText("用时 12 秒")).toBeTruthy();
+});
+
+it("restores elapsed time from persisted execution timestamps before history loads", () => {
+  render(
+    <AgentTimeline
+      timeline={timeline([])}
+      outcome="succeeded"
+      startedAt="2026-11-16T00:00:00Z"
+      finishedAt="2026-11-16T00:05:04Z"
+    />,
+  );
+  expect(screen.getByText("用时 5 分 4 秒")).toBeTruthy();
 });
 
 it("retries history and loads remaining pages while preserving visible output", () => {

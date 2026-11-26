@@ -23,6 +23,7 @@ from canvas.domain.common import JsonMap, identity
 from canvas.domain.errors import CanvasError
 from canvas.domain.model_settings import CheckName, ModelConfiguration
 from canvas.infrastructure.content.store import MAX_UPLOAD, ContentStore
+from canvas.infrastructure.providers.chat import openai_chat_options
 
 
 @dataclass(frozen=True)
@@ -171,6 +172,7 @@ class OpenAIProbe:
         text_parameters: dict[str, object] = {
             "model": configuration.model_name,
             "max_completion_tokens": output_limit,
+            **openai_chat_options(configuration),
         }
         if configuration.api_type == "volcengine_chat":
             text_parameters["thinking"] = {"type": "disabled"}

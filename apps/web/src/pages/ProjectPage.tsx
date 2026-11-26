@@ -26,7 +26,7 @@ import { IntentChipsBar } from "../features/conversation/components/IntentChipsB
 import { ProjectSetupBar } from "../features/project-setup/components/ProjectSetupBar";
 import { ProjectSetupDrawer } from "../features/project-setup/components/ProjectSetupDrawer";
 import { useProjectSetup } from "../features/project-setup/hooks/useProjectSetup";
-import { REFERENCE_LIMITS } from "../features/project-setup/model/setup";
+import { legacyReferenceCount, REFERENCE_LIMITS } from "../features/project-setup/model/setup";
 
 const EMPTY_STARTERS = [
   "生成 3 张电商主图与小红书种草文案",
@@ -213,6 +213,7 @@ function ProjectWorkspaceView({
         pending={Boolean(setup.pending)}
         busy={setup.busy}
         readonly={readonly}
+        historicalReferenceCount={snapshot.project_setup ? 0 : legacyReferenceCount(snapshot.asset_versions)}
         onSave={() => void setup.save()}
         onToggle={() => setupOpen ? closeSetup() : setSetupOpen(true)}
       />

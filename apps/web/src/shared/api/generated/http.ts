@@ -1561,6 +1561,10 @@ export interface components {
             image_configuration_id?: string | null;
             /** Image Binding Fingerprint */
             image_binding_fingerprint?: string | null;
+            /** Started At */
+            started_at?: string | null;
+            /** Finished At */
+            finished_at?: string | null;
             /** Created At */
             created_at?: string;
         };

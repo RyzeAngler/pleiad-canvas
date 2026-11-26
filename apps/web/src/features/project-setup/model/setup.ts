@@ -1,5 +1,5 @@
 import { z } from "zod";
-import type { ProjectSetup, SaveProjectSetup } from "../../../shared/api/index";
+import type { AssetVersion, ProjectSetup, SaveProjectSetup } from "../../../shared/api/index";
 
 export const PERSON_MODES = [
   "none", "hands_only", "body_without_face", "model_with_face",
@@ -114,6 +114,10 @@ export function channelsLabel(channels: readonly string[]) {
   return channels.map((channel) => Object.hasOwn(CHANNEL_LABELS, channel)
     ? CHANNEL_LABELS[channel as keyof typeof CHANNEL_LABELS]
     : channel).join(" · ");
+}
+
+export function legacyReferenceCount(versions: readonly AssetVersion[]) {
+  return versions.filter((version) => version.role === "normalized_reference").length;
 }
 
 export function sameSetupValue(before: unknown, after: unknown) {

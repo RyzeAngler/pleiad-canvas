@@ -171,6 +171,19 @@ function postCalls(suffix: string) {
 }
 
 describe("Model settings", () => {
+  it("disables pristine activation and uses return versus cancel semantics", async () => {
+    mount();
+    const save = await screen.findByRole("button", { name: "保存并启用" });
+    expect((save as HTMLButtonElement).disabled).toBe(true);
+    expect(screen.getByRole("button", { name: "返回" })).toBeTruthy();
+
+    fireEvent.change(screen.getByLabelText("文本模型模型名称"), {
+      target: { value: "unsaved-model" },
+    });
+    expect((save as HTMLButtonElement).disabled).toBe(false);
+    expect(screen.getByRole("button", { name: "取消" })).toBeTruthy();
+  });
+
   it("renders two independent real configurations and never restores an API key", async () => {
     const saved = configuration("text");
     snapshot.roles[0] = { ...emptySlot("text"), draft: saved, active: saved };
@@ -441,12 +454,8 @@ describe("Model settings", () => {
   it("does not activate an untested draft", async () => {
     snapshot.roles[0] = { ...emptySlot("text"), draft: configuration("text") };
     mount();
-    fireEvent.click(await screen.findByRole("button", { name: "保存并启用" }));
-    await waitFor(() =>
-      expect(
-        screen.getAllByText("请先测试对话、工具调用").length,
-      ).toBeGreaterThan(0),
-    );
+    const save = await screen.findByRole("button", { name: "保存并启用" });
+    expect((save as HTMLButtonElement).disabled).toBe(true);
     expect(postCalls("/model-activations")).toHaveLength(0);
   });
 

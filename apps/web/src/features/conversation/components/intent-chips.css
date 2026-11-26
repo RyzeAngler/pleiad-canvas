@@ -107,5 +107,28 @@
   color: var(--success);
 }
 @media (max-width: 540px) {
-  .intent-product { margin-left: 0; }
+  .composer-affordances {
+    flex-wrap: nowrap;
+    min-width: 0;
+  }
+  .intent-bar {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    overscroll-behavior-inline: contain;
+    scrollbar-width: none;
+  }
+  .intent-bar::-webkit-scrollbar {
+    display: none;
+  }
+  .intent-bar:has(.intent-channels[open]) {
+    overflow: visible;
+  }
+  .intent-chip,
+  .intent-product,
+  .intent-channels {
+    flex: 0 0 auto;
+  }
+  .intent-product {
+    margin-left: 0;
+  }
 }

@@ -1,4 +1,4 @@
-import { deliverySchema, type Delivery } from "../model/delivery";
+import { artworkDownloadFilename, deliverySchema, type Delivery } from "../model/delivery";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import {
   cleanup,
@@ -323,4 +323,11 @@ it("allows clearing and retyping font size cleanly, and applies color swatches a
 
   fireEvent.click(screen.getByRole("button", { name: "左下" }));
   expect(screen.getByText(/6%, 70%|6%, 72%/)).toBeTruthy();
+  expect(screen.getByRole("link", { name: "下载图片" }).getAttribute("download")).toBe("社交封面.png");
+});
+
+it("formats safe readable PNG download filenames from artwork title or id fallback", () => {
+  expect(artworkDownloadFilename({ artwork_id: "hero_1", title: "秋冬上新电商主图" })).toBe("秋冬上新电商主图.png");
+  expect(artworkDownloadFilename({ artwork_id: "hero_1", title: '主图/测试:"V1"' })).toBe("主图 测试 V1.png");
+  expect(artworkDownloadFilename({ artwork_id: "hero_1", title: "   ...  " })).toBe("hero_1.png");
 });

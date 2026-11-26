@@ -122,7 +122,7 @@ def history_summarizer(model: OpenAIModelClient) -> HistorySummarizer:
                         ),
                     ),
                 ],
-                max_tokens=4096,
+                max_completion_tokens=4096,
             )
         )
         choice = response.choices[0]

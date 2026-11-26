@@ -1997,6 +1997,30 @@
           ],
           "title": "Image Binding Fingerprint"
         },
+        "started_at": {
+          "anyOf": [
+            {
+              "type": "string",
+              "format": "date-time"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Started At"
+        },
+        "finished_at": {
+          "anyOf": [
+            {
+              "type": "string",
+              "format": "date-time"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Finished At"
+        },
         "created_at": {
           "type": "string",
           "title": "Created At"

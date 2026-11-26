@@ -22,6 +22,27 @@ def enqueue(projects, key="one"):
     return project_id, projects.snapshot(project_id).executions[0]
 
 
+def test_execution_persists_sdk_start_and_completion_timestamps(projects):
+    project_id, execution = enqueue(projects)
+    owner = Owner(projects, Coordinator(projects, None))
+    owner.change(execution.execution_id, "running")
+    owner.record_start(execution.execution_id, "run-timestamps", "2026-11-26T08:00:00+00:00")
+    owner.finish(
+        execution.execution_id,
+        RunReceipt(
+            run_id="run-timestamps",
+            input_ids=(execution.message_id,),
+            state="failed",
+            reason="runtime_error",
+            error_code="runtime.system_failure",
+            completed_at=datetime.fromisoformat("2026-11-26T08:05:04+00:00"),
+        ),
+    )
+    saved = projects.snapshot(project_id).executions[0]
+    assert saved.started_at == datetime.fromisoformat("2026-11-26T08:00:00+00:00")
+    assert saved.finished_at == datetime.fromisoformat("2026-11-26T08:05:04+00:00")
+
+
 @pytest.mark.parametrize("code", ["context.compaction.failed", "context.window.exceeded"])
 def test_context_failure_keeps_its_specific_reason_and_existing_messages(projects, tmp_path, code):
     project_id, execution = enqueue(projects)

@@ -29,6 +29,7 @@ export function ModelSettings() {
     deactivate,
     notice,
     dirty,
+    hasActivatableDraft,
     save,
     testDialog,
     setTestAction,
@@ -129,12 +130,12 @@ export function ModelSettings() {
       <footer className="model-footer">
         <span role="status">{notice || (dirty ? "有未保存的修改" : "")}</span>
         <button type="button" onClick={leave} disabled={busy}>
-          取消
+          {dirty ? "取消" : "返回"}
         </button>
         <button
           type="button"
           className="primary"
-          disabled={busy || pending !== null}
+          disabled={busy || pending !== null || (!dirty && !hasActivatableDraft)}
           onClick={() => void save(true)}
         >
           {busy ? (

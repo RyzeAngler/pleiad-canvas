@@ -14,7 +14,8 @@ export interface ActivityAction {
 type Fields = Record<string, unknown>;
 const labels: Record<string, string> = {
   create_images: "创建图片", plan_images: "规划图片", read_reference: "读取参考图",
-  save_creative_brief: "保存创作需求", preview_artwork: "预览作品", record_artwork_review: "记录作品检查",
+  save_creative_brief: "保存创作需求", present_clarification_ui: "发布确认卡片",
+  preview_artwork: "预览作品", record_artwork_review: "记录作品检查",
   submit_delivery: "提交作品集", spawn_agent: "创建子任务", wait_agents: "等待子任务",
   list_agents: "查看子任务", agent_status: "读取子任务状态", read_agent_result: "读取子任务结果",
   followup_task: "继续子任务", send_message: "发送协作消息", interrupt_agent: "停止子任务",
@@ -24,6 +25,7 @@ const operationTitles: Record<string, [string, string]> = {
   create_images: ["正在生成图片", "已生成图片"], plan_images: ["正在规划图片", "已规划图片"],
   read_reference: ["正在读取参考图", "已读取参考图"],
   save_creative_brief: ["正在整理创作需求", "已整理创作需求"],
+  present_clarification_ui: ["正在准备确认卡片", "已发布确认卡片"],
   preview_artwork: ["正在生成作品预览", "作品预览已生成"],
   record_artwork_review: ["正在检查作品", "检查结果已保存"],
   submit_delivery: ["正在提交作品集", "作品集已提交"],
@@ -90,6 +92,16 @@ function dimensions(value: Fields): string | undefined {
 function meaningfulReason(value: unknown): string | undefined {
   return typeof value === "string" && reasonLabels[value] ? reasonLabels[value]
     : prose(value)?.match(/[\s\u3400-\u9fff]/) ? prose(value) : undefined;
+}
+function friendlyError(value: unknown, code?: unknown): string | undefined {
+  const message = prose(value);
+  const identifier = typeof code === "string" ? code : "";
+  const schemaFailure = /schema.*valid|valid.*schema|input_schema|tool[._]arguments?[._]invalid|invalid[._]arguments?/i;
+  const schemaMessage = /(?:input|arguments?|parameters?).{0,48}(?:schema|validation)|(?:schema|validation).{0,48}(?:input|arguments?|parameters?)|must be (?:a )?(?:json )?(?:object|array)|missing required field/i;
+  if (schemaFailure.test(identifier) || (message && schemaMessage.test(message))) {
+    return "模型传参格式不符，正在自动调整";
+  }
+  return message;
 }
 function toolDetails(name: string | null, args: Fields, output: Fields): string[] {
   const details: string[] = [];
@@ -168,7 +180,10 @@ function presentTool(item: TimelineTool): ActivityAction | null {
     state = "waiting";
     details.push("等待补充需求");
   }
-  const error = prose(result.error_message) ?? prose(output.error_message);
+  const error = friendlyError(
+    result.error_message ?? output.error_message,
+    result.error_code ?? output.error_code,
+  );
   const reason = meaningfulReason(output.reason);
   if (error) details.push(error);
   if (reason) details.push(reason);
@@ -199,7 +214,7 @@ function presentTool(item: TimelineTool): ActivityAction | null {
 function presentLifecycle(item: TimelineLifecycle): ActivityAction | null {
   if (item.phase !== "compaction" && item.state !== "failed") return null;
   const event = fields((item.endEvent ?? item.startEvent)?.event);
-  const error = prose(event.error_message);
+  const error = friendlyError(event.error_message, event.error_code);
   if (item.phase !== "compaction") {
     const title = { model: "模型调用失败", step: "处理步骤失败", run: "执行失败", handoff: "智能体交接失败" }[item.phase];
     const reason = typeof event.error_code === "string" ? reasons[event.error_code] : undefined;

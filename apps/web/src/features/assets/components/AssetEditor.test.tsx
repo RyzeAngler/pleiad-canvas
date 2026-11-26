@@ -71,6 +71,22 @@ function markPoint() {
   fireEvent.pointerUp(stage, { clientX: 100, clientY: 50 });
 }
 
+it("shows a gentle loading state and identifies the current artwork source", () => {
+  render(editor());
+  const image = screen.getByAltText("编辑中的商品图");
+  expect(image.getAttribute("data-image-state")).toBe("loading");
+  expect(screen.getByRole("status")).toHaveProperty(
+    "textContent",
+    "正在加载当前作品",
+  );
+  expect(screen.getByText("当前作品")).toBeTruthy();
+  expect(screen.getByText("V1")).toBeTruthy();
+
+  fireEvent.load(image);
+  expect(image.getAttribute("data-image-state")).toBe("loaded");
+  expect(screen.queryByText("正在加载当前作品")).toBeNull();
+});
+
 it("saves a real point mark in image coordinates with the original revision", async () => {
   render(editor());
   fireEvent.click(screen.getByRole("button", { name: "批注" }));

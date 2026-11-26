@@ -177,6 +177,7 @@ it("uses a readable collaboration rejection fallback without exposing internal c
 
 it.each([
   ["save_creative_brief", "正在整理创作需求", "已整理创作需求"],
+  ["present_clarification_ui", "正在准备确认卡片", "已发布确认卡片"],
   ["plan_images", "正在规划图片", "已规划图片"],
   ["read_reference", "正在读取参考图", "已读取参考图"],
   ["create_images", "正在生成图片", "已生成图片"],
@@ -186,6 +187,22 @@ it.each([
 ])("summarizes known %s progress directly in the collapsed title", (name, active, done) => {
   expect(presentActivity(tool({name, state: "running"}))?.title).toBe(active);
   expect(presentActivity(result(name, {}))?.title).toBe(done);
+});
+it("translates schema validation failures without hiding Chinese business errors", () => {
+  expect(presentActivity(tool({
+    name: "save_creative_brief",
+    state: "failed",
+    resultText: JSON.stringify({
+      ok: false,
+      error_code: "tool.arguments.invalid",
+      error_message: "input schema validation failed at brief.private_value",
+    }),
+  }))?.details).toEqual(["模型传参格式不符，正在自动调整"]);
+  expect(presentActivity(tool({
+    name: "save_creative_brief",
+    state: "failed",
+    resultText: JSON.stringify({ok: false, error_message: "请先补充商品容量"}),
+  }))?.details).toEqual(["请先补充商品容量"]);
 });
 it.each([
   ["review_required", "图片待视觉检查"], ["needs_revision", "图片需要修改"],

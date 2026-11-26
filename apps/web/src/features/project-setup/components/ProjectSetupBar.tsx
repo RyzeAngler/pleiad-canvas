@@ -1,4 +1,4 @@
-import { CaretLeft, CaretRight, DeviceMobile, LockSimple, NotePencil, User } from "@phosphor-icons/react";
+import { CaretLeft, CaretRight, DeviceMobile, ImageSquare, LockSimple, NotePencil, User } from "@phosphor-icons/react";
 import { channelsLabel, PERSON_LABELS, type SetupValues } from "../model/setup";
 import "./project-setup.css";
 
@@ -10,6 +10,7 @@ export function ProjectSetupBar({
   pending = false,
   busy = false,
   readonly = false,
+  historicalReferenceCount = 0,
   onSave,
   onToggle,
 }: {
@@ -20,6 +21,7 @@ export function ProjectSetupBar({
   pending?: boolean;
   busy?: boolean;
   readonly?: boolean;
+  historicalReferenceCount?: number;
   onSave?: () => void;
   onToggle: () => void;
 }) {
@@ -28,13 +30,28 @@ export function ProjectSetupBar({
     <div className="project-setup-bar">
       <div className="project-setup-summary">
         <strong>项目创作设定</strong>
-        <span className={saved.product_reference_ids.length ? "setup-product-badge" : undefined}>
-          <LockSimple size={14} /> 商品原图 ×{saved.product_reference_ids.length}
-        </span>
-        <span className={hasSaved ? "setup-person-badge" : undefined}>
-          <User size={14} /> {PERSON_LABELS[saved.default_person_mode]}
-          {saved.person_reference_ids.length ? ` · 参考照 ×${saved.person_reference_ids.length}` : ""}
-        </span>
+        {hasSaved ? (
+          <span className={saved.product_reference_ids.length ? "setup-product-badge" : undefined}>
+            <LockSimple size={14} /> 商品原图 ×{saved.product_reference_ids.length}
+          </span>
+        ) : historicalReferenceCount > 0 ? (
+          <span className="setup-history-badge">
+            <ImageSquare size={14} /> 历史参考图 ×{historicalReferenceCount}
+          </span>
+        ) : (
+          <span><ImageSquare size={14} /> 参考图未设定</span>
+        )}
+        {saved.style_reference_ids.length > 0 && (
+          <span className="setup-style-badge">
+            <ImageSquare size={14} /> 风格参考 ×{saved.style_reference_ids.length}
+          </span>
+        )}
+        {hasSaved && (
+          <span className="setup-person-badge">
+            <User size={14} /> {PERSON_LABELS[saved.default_person_mode]}
+            {saved.person_reference_ids.length ? ` · 参考照 ×${saved.person_reference_ids.length}` : ""}
+          </span>
+        )}
         <span><DeviceMobile size={14} /> {channelsLabel(saved.default_channels) || "渠道未设定"}</span>
         <span><NotePencil size={14} /> {saved.default_prompt ? "已设默认提示词" : "提示词未设定"}</span>
         {hasUnsaved && (

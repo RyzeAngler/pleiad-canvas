@@ -21,6 +21,7 @@ from canvas.domain.errors import CanvasError
 from canvas.domain.executions import Execution
 from canvas.infrastructure.content.store import ContentStore
 from canvas.infrastructure.persistence.database import Database
+from canvas.infrastructure.providers.chat import openai_chat_options
 from canvas.runtime.context import conversation_limits
 from canvas.runtime.coordinator import Coordinator
 from canvas.runtime.host import Owner, WorkspaceLock
@@ -109,7 +110,7 @@ class Services:
             provider_options=(
                 {"extra_body": {"thinking": {"type": "disabled"}}}
                 if configuration.api_type == "volcengine_chat"
-                else None
+                else openai_chat_options(configuration) or None
             ),
         )
         limit = (

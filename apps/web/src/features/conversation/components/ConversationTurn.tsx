@@ -10,6 +10,7 @@ import { deliverySchema } from "../../deliveries/model/delivery";
 import { AssetGallery } from "../../assets/components/AssetGallery";
 import type { AnnotationRef } from "../../assets/model/annotations";
 import { latestRunEvent, reasons } from "../model/execution-status";
+import { exportableTasks } from "../model/deliverable-export";
 import { AgentTimeline } from "./AgentTimeline";
 import { ExecutionStatus } from "./ExecutionStatus";
 import { TurnExport } from "./TurnExport";
@@ -120,6 +121,7 @@ export function ConversationTurn({
   const completed = tasks.filter(
     (t) => t.state === "succeeded" && t.output?.trim(),
   );
+  const exportTasks = exportableTasks(tasks);
   const progressNote =
     completed.length > 0
       ? `已完成 · ${completed
@@ -132,7 +134,7 @@ export function ConversationTurn({
 
   const savedWork = !delivery &&
     finished &&
-    (completed.length > 0 || versions.length > 0) && (
+    (exportTasks.length > 0 || versions.length > 0) && (
       <>
         {versions.length > 0 && (
           <AssetGallery
@@ -151,7 +153,7 @@ export function ConversationTurn({
             projectId={projectId}
             executionId={message.execution_id}
             versions={versions}
-            tasks={completed}
+            tasks={exportTasks}
           />
         </div>
       </>
@@ -200,6 +202,8 @@ export function ConversationTurn({
           versions={snapshot.asset_versions}
           outcome={execution?.state}
           outcomeRunId={execution?.run_id}
+          startedAt={execution?.started_at}
+          finishedAt={execution?.finished_at}
           finalMessages={replies.map((reply) => ({
             key: reply.message_id,
             text: reply.text,
