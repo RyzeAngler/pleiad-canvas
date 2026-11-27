@@ -1,6 +1,47 @@
 # Pleiad Canvas
 
-Pleiad Canvas is a local workspace for creating product imagery, editable layouts, and e-commerce copy with AI. Start with product photos and a brief, review the results in the conversation, and export the finished images and copy. The app is built on the [Pleiad SDK](https://github.com/RyzeAngler/Pleiad).
+**English** | [简体中文](README.zh-CN.md)
+
+Pleiad Canvas is a local multi-agent workspace for creating e-commerce product imagery, editable typography layouts, and channel-ready copy with AI. Start from real product photos and structured brand guardrails, trace specialist agent grounding and visual QA in the conversation, fine-tune text layers without regenerating the base image, and export a production ZIP bundle. Built on the [Pleiad SDK](https://github.com/RyzeAngler/Pleiad).
+
+## Demo
+
+https://github.com/user-attachments/assets/8026b085-1fcf-4055-9466-2c0a10e58081
+
+### End-to-End Result: Real Product Shot → Campaign Deliverables
+
+<p align="center">
+  <img width="1920" height="940" alt="Pleiad Canvas Before and After Showcase: smartphone product photo to editable e-commerce main image and Xiaohongshu cover" src="https://github.com/user-attachments/assets/eb3f5cda-19dc-439d-99b2-8fad20f66c3a" />
+</p>
+
+### Key Workflow Highlights
+
+<table>
+  <tr>
+    <td width="50%">
+      <img alt="Unified Launchpad with reference role badges and project guardrails" src="https://github.com/user-attachments/assets/c85247c2-d52a-4f3a-9fc3-f8c37d2a2313" />
+      <br />
+      <strong>1. Unified Launchpad & Brand Guardrails</strong> — Separate <em>Product</em> and <em>Style</em> references, pick a campaign recipe, and lock verified product facts and compliance bans upfront.
+    </td>
+    <td width="50%">
+      <img alt="Visual grounding subagent extracting structured bottle anchors and whitespace rules" src="https://github.com/user-attachments/assets/fd24e7ec-b5d5-4919-86f0-942e765bc537" />
+      <br />
+      <strong>2. Visual Grounding Subagent</strong> — Extracts structured packaging anchors (amber glass profile, black ribbed screw cap—not a dropper), lighting cues, and safe text-overlay zones.
+    </td>
+  </tr>
+  <tr>
+    <td width="50%">
+      <img alt="Visual QA subagent catching proportion drift and triggering regeneration before delivery" src="https://github.com/user-attachments/assets/7765d458-e62c-4ddc-8e08-ae182b89cf23" />
+      <br />
+      <strong>3. Autonomous Visual QA & Self-Correction</strong> — Independent review subagent flags first-pass proportion drift (<code>FAIL</code>), triggers base-image regeneration, and re-verifies before final delivery.
+    </td>
+    <td width="50%">
+      <img alt="Non-destructive Pillow typography editor with live layer controls" src="https://github.com/user-attachments/assets/4ae39348-9139-4924-aa60-4c9388181033" />
+      <br />
+      <strong>4. Non-Destructive Typography Editor</strong> — Decouples text layers from generated backgrounds via deterministic Pillow rendering for instant font, color, alignment edits, undo, and ZIP export.
+    </td>
+  </tr>
+</table>
 
 ## Get started
 
