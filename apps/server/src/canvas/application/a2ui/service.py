@@ -3,6 +3,7 @@
 import sqlite3
 
 from canvas.application.a2ui.persistence import close_surface, store_surface, surface_for_execution
+from canvas.application.credits.service import CreditService
 from canvas.application.projects.service import ModelBinding, OptionalModelBinding, Projects
 from canvas.contracts.http.commands import SendMessage, SubmitSurfaceAction
 from canvas.contracts.http.responses import Receipt
@@ -65,10 +66,11 @@ def fallback_definition(open_questions: list[str]) -> SurfaceDefinition:
 class Clarifications:
     """Publish a single execution-owned surface and turn submitted values into user input."""
 
-    def __init__(self, projects: Projects) -> None:
+    def __init__(self, projects: Projects, credits: CreditService | None = None) -> None:
         """Use the same workspace transaction and turn acceptance as ordinary messages."""
         self.projects = projects
         self.database = projects.database
+        self.credits = credits
 
     def open(self, execution: Execution, definition: SurfaceDefinition) -> A2UISurface:
         """Persist a card only for the running source with a current needs-input brief."""
@@ -157,8 +159,12 @@ class Clarifications:
         bind_model: ModelBinding | None = None,
         bind_image: OptionalModelBinding | None = None,
         bind_vision: OptionalModelBinding | None = None,
+        actor_username: str | None = None,
+        actor_role: str | None = None,
     ) -> Receipt:
         """Commit one action, its resulting product records, and stable receipt."""
+        if (actor_username is None) != (actor_role is None):
+            raise ValueError("Actor username and role must be provided together")
 
         def mutate(connection: sqlite3.Connection) -> JsonMap:
             self.projects.project(connection, project_id, writable=True)
@@ -227,6 +233,9 @@ class Clarifications:
                     action_id=command.action_id,
                     values=values,
                 ),
+                actor_username=actor_username,
+                actor_role=actor_role,
+                credits=self.credits,
             )
             message_id = turn["message_id"]
             if not isinstance(message_id, str):
@@ -236,9 +245,12 @@ class Clarifications:
             )
             return {**turn, "surface_id": surface_id, "state": closed.state, "revision": closed.revision}
 
+        payload = command.model_dump(mode="json")
+        if actor_username is not None and actor_role is not None:
+            payload.update(actor_username=actor_username, actor_role=actor_role)
         return self.database.command(
             command.command_id,
             f"POST /projects/{project_id}/surfaces/{surface_id}/actions",
-            command.model_dump(mode="json"),
+            payload,
             mutate,
         )

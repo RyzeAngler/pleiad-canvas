@@ -38,6 +38,20 @@ CREATE TABLE events (
 PRAGMA user_version=1;
 """
 
+CREDIT_LEDGER_SCHEMA = """
+CREATE TABLE IF NOT EXISTS account_credit_ledger (
+    entry_id TEXT PRIMARY KEY,
+    username TEXT NOT NULL,
+    delta INTEGER NOT NULL,
+    reason TEXT NOT NULL,
+    project_id TEXT,
+    execution_id TEXT,
+    created_at TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_credit_ledger_user
+ON account_credit_ledger(username, created_at);
+"""
+
 
 class Database:
     """Own short SQLite transactions for product state, receipts, and events."""
@@ -56,6 +70,7 @@ class Database:
                 connection.executescript("BEGIN IMMEDIATE;" + SCHEMA + "COMMIT;")
             elif version != 1:
                 raise RuntimeError(f"Unsupported product schema version {version}")
+            connection.executescript("BEGIN IMMEDIATE;" + CREDIT_LEDGER_SCHEMA + "COMMIT;")
 
     @contextmanager
     def connect(self, *, write: bool = False) -> Iterator[sqlite3.Connection]:

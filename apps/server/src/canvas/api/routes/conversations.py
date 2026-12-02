@@ -1,9 +1,10 @@
 import asyncio
-from typing import Annotated
+from typing import Annotated, cast
 
 from fastapi import APIRouter, Query, Request
 
 from canvas.application.projects.service import ModelBinding, OptionalModelBinding, Projects
+from canvas.contracts.http.auth import AuthUser
 from canvas.contracts.http.commands import ControlTask, SendMessage
 from canvas.contracts.http.responses import Receipt, TaskDetail
 from canvas.domain.common import Identifier, JsonMap
@@ -39,6 +40,7 @@ def conversations_router(
     @router.post("/api/v1/projects/{project_id}/messages", status_code=202)
     async def send_message(project_id: Identifier, command: SendMessage, request: Request) -> Receipt:
         """Persist a user message and root execution before waking the owner."""
+        user = cast(AuthUser | None, request.state.user)
         receipt = await asyncio.to_thread(
             projects.send,
             project_id,
@@ -46,6 +48,8 @@ def conversations_router(
             bind_model=bind_model,
             bind_image=bind_image,
             bind_vision=bind_vision,
+            actor_username=None if user is None else user.username,
+            actor_role=None if user is None else user.role,
         )
         request.app.state.owner.wake.set()
         return receipt

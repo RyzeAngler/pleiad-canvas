@@ -1,4 +1,4 @@
-import { CheckCircle, Sparkle } from "@phosphor-icons/react";
+import { CheckCircle, SlidersHorizontal } from "@phosphor-icons/react";
 import { Fragment, useMemo, useRef, useState, type ReactNode } from "react";
 import type { A2UISurface } from "../../../shared/api/index";
 import { uploadReference, uploadedReferenceId } from "../../assets/api";
@@ -15,15 +15,16 @@ function Unsupported() {
 }
 
 function SurfaceContents({
-  surface, catalog, locked, reload,
+  surface, catalog, locked, reload, onCreditsChanged,
 }: {
   surface: A2UISurface;
   catalog: Catalog;
   locked: boolean;
   reload: () => Promise<void>;
+  onCreditsChanged?: () => Promise<void>;
 }) {
   const { busy, state, values, pending, invalidIds, update, submit, message, storageWarning } =
-    useSurfaceDraft(surface, catalog.inputs, reload);
+    useSurfaceDraft(surface, catalog.inputs, reload, onCreditsChanged);
   const [uploading, setUploading] = useState(false);
   const uploadInFlight = useRef(false);
   const [uploadError, setUploadError] = useState("");
@@ -103,7 +104,7 @@ function SurfaceContents({
   return (
     <section className="clarification-card" aria-label={surface.title}>
       <header className="clarification-heading">
-        <Sparkle size={18} weight="fill" aria-hidden="true" />
+        <SlidersHorizontal size={18} weight="duotone" aria-hidden="true" />
         <h3>{surface.title}</h3>
       </header>
       <div className="clarification-content">
@@ -121,12 +122,13 @@ function SurfaceContents({
   );
 }
 
-export function A2UISurfaceCard({ surface, locked, reload }: {
+export function A2UISurfaceCard({ surface, locked, reload, onCreditsChanged }: {
   surface: A2UISurface;
   locked: boolean;
   reload: () => Promise<void>;
+  onCreditsChanged?: () => Promise<void>;
 }) {
   const catalog = useMemo(() => inspectCatalog(surface), [surface]);
   if (!catalog) return <Unsupported />;
-  return <SurfaceContents surface={surface} catalog={catalog} locked={locked} reload={reload} />;
+  return <SurfaceContents surface={surface} catalog={catalog} locked={locked} reload={reload} onCreditsChanged={onCreditsChanged} />;
 }

@@ -19,7 +19,7 @@ from canvas.application.projects.service import Projects
 from canvas.domain.executions import Execution
 from canvas.domain.projects import Project
 from canvas.runtime.collaboration import ProjectCollaboration, bind_tools
-from canvas.runtime.context import conversation_limits
+from canvas.runtime.context import conversation_limits, model_visible_snapshot
 from canvas.runtime.controls import TaskControls
 from canvas.runtime.notifications import ProjectUpdates
 from canvas.runtime.tasks import TaskRecords
@@ -158,7 +158,7 @@ class Coordinator:
         agent, limits = binding
         scope = await self.scope(project)
         brief = current_brief(scope.resolver.projects, project.project_id)
-        execution = execution.model_copy(
+        runtime_execution = execution.model_copy(
             update={
                 "input_snapshot": {
                     **execution.input_snapshot,
@@ -168,25 +168,27 @@ class Coordinator:
         )
         agent, runner = bind_tools(
             agent,
-            scope.root_tools(execution),
+            scope.root_tools(runtime_execution),
             scope.resolver,
             event_sink=partial(self.updates.notify, project.project_id),
         )
         session = self.session(project)
         await session.enqueue(
             InputEnvelope(
-                input_id=execution.message_id,
+                input_id=runtime_execution.message_id,
                 kind="user",
                 source="canvas",
-                content=json.dumps(execution.input_snapshot, ensure_ascii=False),
-                causation_id=execution.execution_id,
+                content=json.dumps(
+                    model_visible_snapshot(runtime_execution.input_snapshot), ensure_ascii=False
+                ),
+                causation_id=runtime_execution.execution_id,
             )
         )
         return await runner.start(
             agent,
             session=session,
-            invocation_id=execution.invocation_id,
-            input_ids=(execution.message_id,),
+            invocation_id=runtime_execution.invocation_id,
+            input_ids=(runtime_execution.message_id,),
             input_mode="batch",
             limits=limits,
         )

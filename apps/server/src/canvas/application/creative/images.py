@@ -18,6 +18,7 @@ from pleiad.sessions.store import complete_owned
 
 from canvas.application.assets.resolver import ProjectImageResolver
 from canvas.application.creative.service import CreativeService
+from canvas.application.credits.service import CreditService
 from canvas.application.model_settings.service import ModelManagement
 from canvas.application.projects.turn_context import indexed_references
 from canvas.contracts.tools.images import CreateImages
@@ -34,13 +35,47 @@ class ImageOperations:
     """Apply per-execution image plans and retain durable no-resubmit boundaries."""
 
     def __init__(
-        self, management: ModelManagement, execution: Execution, resolver: ProjectImageResolver
+        self,
+        management: ModelManagement,
+        execution: Execution,
+        resolver: ProjectImageResolver,
+        credits: CreditService | None = None,
     ) -> None:
         """Retain immutable execution and the original credential resolver."""
         self.management = management
         self.execution = execution
         self.resolver = resolver
         self.projects = resolver.projects
+        self.credits = credits
+
+    def guest_username(self) -> str | None:
+        """Return the limited account frozen into this execution, if present."""
+        actor_username = self.execution.input_snapshot.get("actor_username")
+        actor_role = self.execution.input_snapshot.get("actor_role")
+        if actor_role != "guest" or not isinstance(actor_username, str):
+            return None
+        return actor_username
+
+    def credit_limit(self, total_count: int) -> JsonObject | None:
+        """Report when a guest cannot afford every image in a proposed plan."""
+        actor_username = self.guest_username()
+        if self.credits is None or actor_username is None:
+            return None
+        summary = self.credits.summary_for_account(username=actor_username, unlimited=False)
+        remaining = summary.remaining or 0
+        required = self.credits.cost_image * total_count
+        if required <= remaining:
+            return None
+        return {
+            "status": "limited",
+            "code": "insufficient_credits",
+            "reason": (
+                f"当前账号剩余模型积分（{remaining} 积分）不足以生成计划中的 {total_count} 张图片"
+                f"（每张 {self.credits.cost_image} 积分），请减少出图张数或联系管理员补充额度。"
+            ),
+            "remaining_credits": remaining,
+            "required_credits": required,
+        }
 
     def plan(self, request: ImagePlan) -> JsonObject:
         """Persist a single immutable per-turn plan before any image submissions."""
@@ -71,21 +106,30 @@ class ImageOperations:
                 "reason": "Seedream 画幅需为 921600–4624220 像素，宽高比不超过 16。",
             }
         budget = cast(int, (configuration.image_options or {}).get("max_images_per_execution", 8))
-        if sum(image.count for image in request.images) > budget:
-            return {"status": "limited", "image_budget": budget}
+        total_count = sum(image.count for image in request.images)
         purposes = [image.purpose for image in request.images]
         if len(set(purposes)) != len(purposes):
             return {"status": "invalid_request", "reason": "计划用途需唯一。"}
-        with self.projects.database.connect(write=True) as connection:
-            key = f"image_plan_{self.execution.execution_id}"
+        key = f"image_plan_{self.execution.execution_id}"
+        value = request.model_dump(mode="json")
+        with self.projects.database.connect() as connection:
             plan = self.projects.database.find(connection, key, ImagePlan)
-            value = request.model_dump(mode="json")
-            if plan is not None and plan != request:
+        if plan is not None:
+            if plan != request:
                 return {"status": "plan_exists", "plan": plan.model_dump(mode="json"), "image_budget": budget}
+            return {"status": "planned", "plan": value, "image_budget": budget}
+        if credit_limit := self.credit_limit(total_count):
+            return credit_limit
+        if total_count > budget:
+            return {"status": "limited", "image_budget": budget}
+        with self.projects.database.connect(write=True) as connection:
+            plan = self.projects.database.find(connection, key, ImagePlan)
             if plan is None:
                 self.projects.database.put(
                     connection, "image_plan", key, request, project_id=self.execution.project_id
                 )
+            elif plan != request:
+                return {"status": "plan_exists", "plan": plan.model_dump(mode="json"), "image_budget": budget}
         return {"status": "planned", "plan": value, "image_budget": budget}
 
     async def create(self, request: CreateImages, run_id: str | None) -> JsonObject:
@@ -310,6 +354,30 @@ class ImageOperations:
                         "status": "vision_required",
                         "reason": "请先安排视觉专员读取本轮商品参考图，取得有效分析后再生成图片。",
                         "reference_version_ids": [key for key in references],
+                    }
+            if self.credits is not None and (actor_username := self.guest_username()) is not None:
+                try:
+                    self.credits.charge_in_tx(
+                        connection,
+                        username=actor_username,
+                        unlimited=False,
+                        entry_id=f"image:{operation_id}",
+                        cost=self.credits.cost_image * request.count,
+                        reason="image_generation",
+                        project_id=self.execution.project_id,
+                        execution_id=self.execution.execution_id,
+                    )
+                except CanvasError as error:
+                    if error.code != "insufficient_credits":
+                        raise
+                    remaining = error.details.get("remaining", 0)
+                    required = error.details.get("required", 0)
+                    return {
+                        "status": "limited",
+                        "code": "insufficient_credits",
+                        "reason": error.message,
+                        "remaining_credits": remaining if isinstance(remaining, int) else 0,
+                        "required_credits": required if isinstance(required, int) else 0,
                     }
             operation = ImageOperation(
                 operation_id=operation_id,

@@ -1,0 +1,237 @@
+.account-menu {
+  position: relative;
+}
+
+.account-trigger {
+  min-height: 34px;
+  height: 34px;
+  padding: 3px 10px 3px 4px;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  background: var(--surface);
+  color: var(--ink);
+  gap: 8px;
+  transition:
+    background-color 150ms ease,
+    border-color 150ms ease,
+    transform 130ms var(--ease-out);
+}
+
+.account-trigger:hover:not(:disabled) {
+  background: var(--surface-soft);
+  border-color: var(--control-line);
+}
+
+.account-avatar {
+  width: 26px;
+  height: 26px;
+  border-radius: 999px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 11px;
+  font-weight: 650;
+  color: #ffffff;
+  letter-spacing: 0.02em;
+  flex-shrink: 0;
+}
+
+.account-avatar.is-admin {
+  background: #1a1918;
+}
+
+.account-avatar.is-guest {
+  background: #059669;
+}
+
+.account-name {
+  font-size: 12.5px;
+  font-weight: 550;
+  max-width: 110px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.account-popover {
+  position: absolute;
+  top: calc(100% + 8px);
+  right: 0;
+  z-index: 60;
+  width: 236px;
+  background: #ffffff;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  box-shadow: 0 18px 40px -12px rgba(15, 23, 42, 0.16);
+  overflow: hidden;
+  transform-origin: top right;
+  opacity: 1;
+  animation: account-popover-in 160ms var(--ease-out) both;
+}
+
+@keyframes account-popover-in {
+  from {
+    opacity: 0;
+    transform: scale(0.96);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+.account-popover-head {
+  padding: 13px 14px 11px;
+  border-bottom: 1px solid var(--line);
+  background: #fafafc;
+}
+
+.account-popover-title {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.account-popover-title strong {
+  font-size: 13.5px;
+  font-weight: 650;
+  color: var(--ink);
+}
+
+.account-role-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.account-role-tag.is-admin {
+  background: #f3f0ff;
+  color: #5e45d5;
+}
+
+.account-role-tag.is-guest {
+  background: #ecfdf5;
+  color: #047857;
+}
+
+.account-popover-sub {
+  display: block;
+  margin-top: 4px;
+  font-size: 11.5px;
+  color: var(--muted);
+}
+
+.account-credit-summary {
+  margin-top: 10px;
+  display: grid;
+  gap: 6px;
+}
+
+.account-credit-copy {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  color: var(--muted);
+  font-size: 11px;
+}
+
+.account-credit-copy strong {
+  color: var(--ink-secondary);
+  font-size: 11.5px;
+  font-variant-numeric: tabular-nums;
+}
+
+.account-credit-track {
+  height: 4px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: #e7e5e4;
+}
+
+.account-credit-track > span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: #7c3aed;
+}
+
+.account-popover-actions {
+  padding: 6px;
+  display: grid;
+  gap: 2px;
+}
+
+.account-menu-item {
+  width: 100%;
+  justify-content: flex-start;
+  min-height: 34px;
+  padding: 6px 10px;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  color: var(--ink-secondary);
+  font-size: 13px;
+  font-weight: 500;
+}
+
+.account-menu-item:hover:not(:disabled) {
+  background: var(--surface-soft);
+  color: var(--ink);
+  border-color: transparent;
+}
+
+.account-menu-item.is-danger {
+  color: var(--danger);
+}
+
+.account-menu-item.is-danger:hover:not(:disabled) {
+  background: var(--danger-soft);
+  color: var(--danger);
+}
+
+.topbar-credit-pill {
+  display: inline-flex;
+  align-items: center;
+  min-height: 28px;
+  padding: 3px 9px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.topbar-credit-pill.is-violet {
+  background: #f3f0ff;
+  color: #6d4de3;
+}
+
+.topbar-credit-pill.is-amber {
+  background: #fff7ed;
+  color: #b45309;
+}
+
+.topbar-credit-pill.is-rose {
+  background: #fff1f2;
+  color: #be123c;
+}
+
+@media (max-width: 640px) {
+  .account-name {
+    display: none;
+  }
+  .topbar-credit-pill {
+    max-width: 132px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .account-trigger {
+    padding: 3px;
+  }
+}

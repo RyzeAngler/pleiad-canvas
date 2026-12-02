@@ -8,6 +8,7 @@ from typing import Annotated
 from fastapi import APIRouter, Header, Query, Request
 from fastapi.responses import StreamingResponse
 
+from canvas.api.auth import is_guest_request, mask_model_snapshot
 from canvas.application.model_settings.service import ModelManagement
 from canvas.application.projects.service import Projects
 from canvas.contracts.http.history import RunEventPage
@@ -112,6 +113,8 @@ def event_router(projects: Projects, management: ModelManagement) -> APIRouter:
             yield "retry: 1000\n\n"
             while not await request.is_disconnected():
                 snapshot = management.snapshot()
+                if is_guest_request(request):
+                    snapshot = mask_model_snapshot(snapshot)
                 sequence = snapshot.configuration_sequence
                 if cursor > sequence:
                     yield frame("resync", {"reason": "history_unavailable"})

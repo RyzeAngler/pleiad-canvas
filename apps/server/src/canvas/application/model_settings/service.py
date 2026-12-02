@@ -27,7 +27,7 @@ from canvas.domain.common import JsonMap, identity, now
 from canvas.domain.errors import CanvasError
 from canvas.domain.model_settings import REQUIRED_CHECKS, CheckName, ModelConfiguration, ModelRole
 from canvas.infrastructure.content.store import ContentStore
-from canvas.infrastructure.credentials.keychain import Credentials, KeychainCredentials
+from canvas.infrastructure.credentials.keychain import Credentials, default_credentials
 from canvas.infrastructure.persistence.database import Database
 from canvas.infrastructure.persistence.model_settings import ModelSettingsRepository
 from canvas.infrastructure.providers.probes import ModelProbe, OpenAIProbe
@@ -49,7 +49,7 @@ class ModelManagement:
         self.database = database
         self.repository = ModelSettingsRepository()
         self.content = content
-        self.credentials = KeychainCredentials(database.path.parent) if credentials is None else credentials
+        self.credentials = default_credentials(database.path.parent) if credentials is None else credentials
         self.probe = OpenAIProbe(content) if probe is None else probe
         self.wake = asyncio.Event()
         self.stopping = asyncio.Event()

@@ -80,6 +80,7 @@ export function ModelRoleCard({
   conflict,
   busy,
   hasPending,
+  readOnly,
   onChange,
   onAskTest,
   onReviewConflict,
@@ -94,6 +95,7 @@ export function ModelRoleCard({
   conflict: boolean;
   busy: boolean;
   hasPending: boolean;
+  readOnly: boolean;
   onChange: (role: ModelRole, patch: Partial<ModelForm>) => void;
   onAskTest: (action: TestAction) => void;
   onReviewConflict: (role: ModelRole) => void;
@@ -134,7 +136,10 @@ export function ModelRoleCard({
   }
 
   const { tone, icon: RoleIcon, subtitle } = roleVisuals[role];
-  const disabled = busy || hasPending;
+  const disabled = readOnly || busy || hasPending;
+  const hasDistinctDraft = Boolean(
+    slot.draft && slot.draft.configuration_id !== slot.active?.configuration_id,
+  );
 
   return (
     <section className="model-card" aria-labelledby={`${role}-heading`}>
@@ -155,6 +160,9 @@ export function ModelRoleCard({
                 "未启用"
               )}
             </span>
+            {hasDistinctDraft && (
+              <span className="model-badge is-draft">草稿</span>
+            )}
           </div>
           <p className="model-card-subtitle">{subtitle}</p>
         </div>
@@ -165,7 +173,7 @@ export function ModelRoleCard({
           <p className="model-active-name">当前使用 {slot.active.model_name}</p>
         )}
 
-      {conflict && (
+      {!readOnly && conflict && (
         <div className="model-conflict" role="alert">
           <p>配置已被其他窗口修改。</p>
           <p>当前模型 {configuration?.model_name}</p>
@@ -242,7 +250,11 @@ export function ModelRoleCard({
         <div className="model-key-row">
           <label htmlFor={`${role}-key`}>API Key</label>
           <div className="model-key-control">
-            {form.keyOperation === "replace" ||
+            {readOnly ? (
+              <span id={`${role}-key`} className="model-key-mask">
+                {configuration?.api_key_set ? "••••••••••••••••" : "未设置密钥"}
+              </span>
+            ) : form.keyOperation === "replace" ||
             (configuration?.api_key_set !== true &&
               form.keyOperation !== "clear") ? (
               <input
@@ -270,22 +282,26 @@ export function ModelRoleCard({
                   : "••••••••••••••••"}
               </span>
             )}
-            <button
-              type="button"
-              onClick={() =>
-                onChange(role, { keyOperation: "replace", key: "" })
-              }
-            >
-              替换
-            </button>
-            <button
-              type="button"
-              onClick={() =>
-                onChange(role, { keyOperation: "clear", key: "" })
-              }
-            >
-              删除
-            </button>
+            {!readOnly && (
+              <>
+                <button
+                  type="button"
+                  onClick={() =>
+                    onChange(role, { keyOperation: "replace", key: "" })
+                  }
+                >
+                  替换
+                </button>
+                <button
+                  type="button"
+                  onClick={() =>
+                    onChange(role, { keyOperation: "clear", key: "" })
+                  }
+                >
+                  删除
+                </button>
+              </>
+            )}
           </div>
         </div>
         {configuration?.api_key_set && form.keyOperation === "keep" && (
@@ -309,28 +325,32 @@ export function ModelRoleCard({
         </p>
       )}
 
-      <div className="model-test-actions">
-        {actions.map((action, index) => (
-          <button
-            type="button"
-            key={action.label}
-            disabled={disabled || testing}
-            onClick={() => onAskTest(action)}
-          >
-            {role === "text" ? (
-              <ChatCircleDots size={18} />
-            ) : role === "vision" ? (
-              <Eye size={18} />
-            ) : index === 0 ? (
-              <Image size={18} />
-            ) : (
-              <MagicWand size={18} />
-            )}
-            {action.label}
-          </button>
-        ))}
-      </div>
-      <p className="model-test-cost">测试会产生调用费用</p>
+      {!readOnly && (
+        <>
+          <div className="model-test-actions">
+            {actions.map((action, index) => (
+              <button
+                type="button"
+                key={action.label}
+                disabled={disabled || testing}
+                onClick={() => onAskTest(action)}
+              >
+                {role === "text" ? (
+                  <ChatCircleDots size={18} />
+                ) : role === "vision" ? (
+                  <Eye size={18} />
+                ) : index === 0 ? (
+                  <Image size={18} />
+                ) : (
+                  <MagicWand size={18} />
+                )}
+                {action.label}
+              </button>
+            ))}
+          </div>
+          <p className="model-test-cost">测试会产生调用费用</p>
+        </>
+      )}
 
       <div
         className={`model-results ${preview ? "has-preview" : ""}`}
@@ -402,7 +422,7 @@ export function ModelRoleCard({
             </summary>
             <p>{test.error?.message}</p>
             <code>{test.test_id}</code>
-            {test.can_retry_preview && (
+            {!readOnly && test.can_retry_preview && (
               <button
                 type="button"
                 disabled={disabled}
@@ -510,7 +530,7 @@ export function ModelRoleCard({
             </>
           )}
         </fieldset>
-        {slot.active && (
+        {!readOnly && slot.active && (
           <button
             type="button"
             className="model-deactivate"

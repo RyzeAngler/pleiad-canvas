@@ -6,13 +6,14 @@ import {
   Route,
   RouterProvider,
 } from "react-router-dom";
-import { App } from "./app/App";
 import "./shared/styles/global.css";
+import { App } from "./app/App";
 
 const router = createBrowserRouter(
   createRoutesFromElements(
     <>
       <Route path="/" element={<App />} />
+      <Route path="/intro" element={<App />} />
       <Route path="/projects/:projectId" element={<App />} />
       <Route
         path="/projects/:projectId/assets/:assetId/versions/:versionId"

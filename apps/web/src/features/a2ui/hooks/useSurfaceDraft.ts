@@ -26,7 +26,14 @@ const receiptSchema = z.object({
 
 type Draft = { revision: number; values: DataModel; pending: SubmitSurfaceAction | null };
 
-export function useSurfaceDraft(surface: A2UISurface, inputs: InputComponent[], reload: () => Promise<void>) {
+const ignoreCreditRefresh = async () => undefined;
+
+export function useSurfaceDraft(
+  surface: A2UISurface,
+  inputs: InputComponent[],
+  reload: () => Promise<void>,
+  onCreditsChanged: () => Promise<void> = ignoreCreditRefresh,
+) {
   const storageKey = draftKey(surface.project_id, `surface:${surface.surface_id}`);
   const baseline: Draft = { revision: surface.revision, values: surface.data_model ?? {}, pending: null };
   const [draft, setDraft] = useState<Draft>(() => {
@@ -124,6 +131,11 @@ export function useSurfaceDraft(surface: A2UISurface, inputs: InputComponent[], 
         throw new Error("确认回执与卡片不匹配");
       setAccepted({ state: confirmation.state, values: operation === "use_defaults" ? bound : command.values ?? {}, revision: confirmation.revision });
       await reload();
+      try {
+        await onCreditsChanged();
+      } catch {
+        // Credit refresh is supplementary to the already-confirmed surface action.
+      }
     } catch (failure) {
       if (failure instanceof ApiError && failure.status >= 400 && failure.status < 500 &&
           ![408, 425, 429].includes(failure.status)) {

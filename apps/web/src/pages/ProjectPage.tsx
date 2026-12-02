@@ -27,20 +27,26 @@ import { ProjectSetupBar } from "../features/project-setup/components/ProjectSet
 import { ProjectSetupDrawer } from "../features/project-setup/components/ProjectSetupDrawer";
 import { useProjectSetup } from "../features/project-setup/hooks/useProjectSetup";
 import { legacyReferenceCount, REFERENCE_LIMITS } from "../features/project-setup/model/setup";
+import type { CreditSummary } from "../features/auth/types";
 
 const EMPTY_STARTERS = [
   "生成 3 张电商主图与小红书种草文案",
   "突出商品质感，做一组极简风上新海报",
   "先帮我分析商品图的核心卖点",
 ] as const;
+const ignoreCreditRefresh = async () => undefined;
 
 function ProjectWorkspaceView({
   projectId,
   onProjectChange,
+  credits,
+  onCreditsChanged = ignoreCreditRefresh,
   project,
 }: {
   projectId: string;
   onProjectChange: () => Promise<void>;
+  credits?: CreditSummary;
+  onCreditsChanged?: () => Promise<void>;
   project: ReturnType<typeof useProject>;
 }) {
   const { snapshot: source, connection, error, reload } = project;
@@ -54,8 +60,13 @@ function ProjectWorkspaceView({
       setup.update({ product_reference_ids: [...ids, id] });
     setSetupOpen(true);
   }
+  const insufficientCredits =
+    credits !== undefined &&
+    !credits.unlimited &&
+    credits.remaining !== null &&
+    credits.remaining < credits.cost_turn;
   const { text, setText, attachments, setAttachments, taskRefs, setTaskRefs, annotationRefs, setAnnotationRefs, turnOverrides, setTurnOverrides, pending, storageWarning, setStorageWarning, notice, setNotice, busy, uploading, input, showConfiguration, execute, reconcile, upload, send } =
-    useComposer(projectId, snapshot, reload, onProjectChange, promoteProductReference);
+    useComposer(projectId, snapshot, reload, onProjectChange, onCreditsChanged, promoteProductReference, insufficientCredits);
   const navigate = useNavigate();
   const { assetId, versionId } = useParams();
   const chat = useRef<HTMLDivElement>(null);
@@ -166,8 +177,9 @@ function ProjectWorkspaceView({
     };
   }, [projectId]);
 
-  const readonly = snapshot?.project.archived_at !== null;
-  const locked = busy || uploading || pending !== null || Boolean(readonly);
+  const archived = snapshot?.project.archived_at !== null;
+  const readonly = Boolean(archived);
+  const locked = busy || uploading || pending !== null || readonly;
   const { dragging, dragProps } = useDragDrop(locked, (dropped) => {
     void upload(dropped);
   });
@@ -244,7 +256,7 @@ function ProjectWorkspaceView({
           }}
         >
           <div className="conversation-content">
-            {readonly && (
+            {archived && (
               <div className="status-note">
                 项目已归档{" "}
                 <button
@@ -299,6 +311,7 @@ function ProjectWorkspaceView({
                 locked={locked}
                 execute={execute}
                 reload={reload}
+                onCreditsChanged={onCreditsChanged}
                 onTask={openTask}
                 onReferenceImage={referenceImage}
               />
@@ -356,6 +369,11 @@ function ProjectWorkspaceView({
           onSubmit={send}
           {...dragProps}
         >
+          {insufficientCredits && (
+            <p className="credit-low-notice" role="status">
+              当前模型积分不足，无法继续发起模型创作，但仍可自由浏览项目、编辑图文并导出 ZIP
+            </p>
+          )}
           {dragging && (
             <div className="drop-overlay" aria-hidden="true">
               松开鼠标上传商品参考图
@@ -517,7 +535,7 @@ function ProjectWorkspaceView({
                 event.nativeEvent.keyCode !== 229
               ) {
                 event.preventDefault();
-                if (!locked && !activeExecution && (text.trim() || attachments.length))
+                if (!insufficientCredits && !locked && !activeExecution && (text.trim() || attachments.length))
                   event.currentTarget.form?.requestSubmit();
               }
             }}
@@ -560,7 +578,7 @@ function ProjectWorkspaceView({
                 className="send"
                 aria-label="发送需求"
                 title="发送需求 (Enter)"
-                disabled={locked || (!text.trim() && !attachments.length)}
+                disabled={insufficientCredits || locked || (!text.trim() && !attachments.length)}
               >
                 <PaperPlaneTilt size={19} weight="fill" />
               </button>
@@ -598,7 +616,12 @@ function ProjectWorkspaceView({
   );
 }
 
-export function ProjectWorkspace(props: { projectId: string; onProjectChange: () => Promise<void> }) {
+export function ProjectWorkspace(props: {
+  projectId: string;
+  onProjectChange: () => Promise<void>;
+  credits?: CreditSummary;
+  onCreditsChanged?: () => Promise<void>;
+}) {
   const project = useProject(props.projectId);
   return <ProjectStreamContext value={project.stream}><ProjectWorkspaceView {...props} project={project} /></ProjectStreamContext>;
 }

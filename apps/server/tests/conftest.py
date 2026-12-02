@@ -55,6 +55,12 @@ class ModelBoundary(OpenAIModelClient):
         self.started.clear()
 
 
+@pytest.fixture(autouse=True)
+def default_open_local_auth(monkeypatch):
+    """Keep legacy non-auth suites focused on domain behavior; auth suite enables auth explicitly."""
+    monkeypatch.setenv("CANVAS_AUTH_ENABLED", "false")
+
+
 @pytest.fixture
 def projects(tmp_path):
     database = Database(tmp_path / "product.sqlite3")

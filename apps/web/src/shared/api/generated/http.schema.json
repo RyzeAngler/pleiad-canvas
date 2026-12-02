@@ -625,6 +625,81 @@
       "title": "AssistantMessage",
       "description": "Represent one complete Assistant response and its Tool declarations."
     },
+    "AuthPermissions": {
+      "properties": {
+        "can_create": {
+          "type": "boolean",
+          "title": "Can Create"
+        },
+        "can_edit": {
+          "type": "boolean",
+          "title": "Can Edit"
+        },
+        "can_export": {
+          "type": "boolean",
+          "title": "Can Export"
+        },
+        "can_view_models": {
+          "type": "boolean",
+          "title": "Can View Models"
+        },
+        "can_manage_models": {
+          "type": "boolean",
+          "title": "Can Manage Models"
+        }
+      },
+      "type": "object",
+      "required": [
+        "can_create",
+        "can_edit",
+        "can_export",
+        "can_view_models",
+        "can_manage_models"
+      ],
+      "title": "AuthPermissions",
+      "description": "Explicit capability flags derived from the signed-in role."
+    },
+    "AuthUser": {
+      "properties": {
+        "username": {
+          "type": "string",
+          "title": "Username"
+        },
+        "display_name": {
+          "type": "string",
+          "title": "Display Name"
+        },
+        "role": {
+          "type": "string",
+          "enum": [
+            "admin",
+            "guest"
+          ],
+          "title": "Role"
+        },
+        "role_title": {
+          "type": "string",
+          "title": "Role Title"
+        },
+        "permissions": {
+          "$ref": "#/$defs/AuthPermissions"
+        },
+        "credits": {
+          "$ref": "#/$defs/CreditSummary"
+        }
+      },
+      "type": "object",
+      "required": [
+        "username",
+        "display_name",
+        "role",
+        "role_title",
+        "permissions",
+        "credits"
+      ],
+      "title": "AuthUser",
+      "description": "Public identity returned to the workspace after cookie verification."
+    },
     "Binding": {
       "type": "string",
       "maxLength": 160,
@@ -1709,6 +1784,62 @@
       "title": "CredentialChange",
       "description": "Express an explicit update to a draft's credential reference."
     },
+    "CreditSummary": {
+      "properties": {
+        "unlimited": {
+          "type": "boolean",
+          "title": "Unlimited"
+        },
+        "total": {
+          "anyOf": [
+            {
+              "type": "integer",
+              "minimum": 0
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Total"
+        },
+        "used": {
+          "type": "integer",
+          "minimum": 0,
+          "title": "Used"
+        },
+        "remaining": {
+          "anyOf": [
+            {
+              "type": "integer",
+              "minimum": 0
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Remaining"
+        },
+        "cost_turn": {
+          "type": "integer",
+          "minimum": 0,
+          "title": "Cost Turn"
+        },
+        "cost_image": {
+          "type": "integer",
+          "minimum": 0,
+          "title": "Cost Image"
+        }
+      },
+      "type": "object",
+      "required": [
+        "unlimited",
+        "used",
+        "cost_turn",
+        "cost_image"
+      ],
+      "title": "CreditSummary",
+      "description": "Expose the current account budget without leaking ledger entries."
+    },
     "DeactivateModel": {
       "properties": {
         "command_id": {
@@ -2199,6 +2330,21 @@
       "title": "HandoffStartedEvent",
       "description": "Report the start of an in-Run Agent handoff."
     },
+    "HealthResponse": {
+      "properties": {
+        "status": {
+          "type": "string",
+          "const": "ok",
+          "title": "Status"
+        }
+      },
+      "type": "object",
+      "required": [
+        "status"
+      ],
+      "title": "HealthResponse",
+      "description": "Lightweight liveness response for CloudBase container health probes."
+    },
     "Identifier": {
       "type": "string",
       "pattern": "^[a-zA-Z0-9_-]{1,128}$"
@@ -2386,6 +2532,61 @@
       "type": "object"
     },
     "JsonValue": {},
+    "LoginRequest": {
+      "properties": {
+        "username": {
+          "type": "string",
+          "maxLength": 128,
+          "minLength": 1,
+          "title": "Username"
+        },
+        "password": {
+          "type": "string",
+          "maxLength": 256,
+          "minLength": 1,
+          "title": "Password"
+        }
+      },
+      "type": "object",
+      "required": [
+        "username",
+        "password"
+      ],
+      "title": "LoginRequest",
+      "description": "Credentials submitted from the landing-page login modal."
+    },
+    "LoginResponse": {
+      "properties": {
+        "authenticated": {
+          "type": "boolean",
+          "title": "Authenticated"
+        },
+        "user": {
+          "$ref": "#/$defs/AuthUser"
+        }
+      },
+      "type": "object",
+      "required": [
+        "authenticated",
+        "user"
+      ],
+      "title": "LoginResponse",
+      "description": "Successful sign-in envelope accompanied by an HttpOnly session cookie."
+    },
+    "LogoutResponse": {
+      "properties": {
+        "authenticated": {
+          "type": "boolean",
+          "title": "Authenticated"
+        }
+      },
+      "type": "object",
+      "required": [
+        "authenticated"
+      ],
+      "title": "LogoutResponse",
+      "description": "Sign-out confirmation after clearing the HttpOnly session cookie."
+    },
     "Message": {
       "properties": {
         "message_id": {
@@ -4983,6 +5184,40 @@
       ],
       "title": "SendMessage",
       "description": "Accept text, image-only input, or both into the main conversation."
+    },
+    "SessionResponse": {
+      "properties": {
+        "csrf_token": {
+          "type": "string",
+          "title": "Csrf Token"
+        },
+        "auth_enabled": {
+          "type": "boolean",
+          "title": "Auth Enabled"
+        },
+        "authenticated": {
+          "type": "boolean",
+          "title": "Authenticated"
+        },
+        "user": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/AuthUser"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "type": "object",
+      "required": [
+        "csrf_token",
+        "auth_enabled",
+        "authenticated"
+      ],
+      "title": "SessionResponse",
+      "description": "Bootstrap payload combining CSRF protection with current auth state."
     },
     "Snapshot": {
       "properties": {

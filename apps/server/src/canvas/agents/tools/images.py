@@ -6,6 +6,7 @@ from pleiad.tools.contracts import ToolContext, ToolDescriptor, ToolPolicy
 
 from canvas.application.assets.resolver import ProjectImageResolver
 from canvas.application.creative.images import ImageOperations
+from canvas.application.credits.service import CreditService
 from canvas.application.model_settings.service import ModelManagement
 from canvas.contracts.tools.images import CreateImages
 from canvas.domain.executions import Execution
@@ -16,11 +17,15 @@ class ImageTools:
     """Register SDK image tools and adapt their validated inputs to application operations."""
 
     def __init__(
-        self, management: ModelManagement, execution: Execution, resolver: ProjectImageResolver
+        self,
+        management: ModelManagement,
+        execution: Execution,
+        resolver: ProjectImageResolver,
+        credits: CreditService | None = None,
     ) -> None:
         """Retain immutable execution and the original credential resolver."""
         self.execution = execution
-        self.service = ImageOperations(management, execution, resolver)
+        self.service = ImageOperations(management, execution, resolver, credits)
 
     def plan_tool(self) -> FunctionTool:
         """Let the coordinator declare the actual deliverables within the configured budget."""

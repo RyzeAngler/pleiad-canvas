@@ -93,19 +93,23 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-it("keeps the original return target when the settings navigation is already active", async () => {
+it("closes model settings back to the original return target when clicking the settings button again", async () => {
   const path = "/admin/models?returnTo=%2Fprojects%2Fproject_a";
   const router = createMemoryRouter(
-    [{ path: "/admin/models", element: <App /> }],
+    [
+      { path: "/admin/models", element: <App /> },
+      { path: "/projects/:projectId", element: <App /> },
+    ],
     {
       initialEntries: [path],
     },
   );
   render(<RouterProvider router={router} />);
+  const trigger = await screen.findByRole("link", { name: "模型设置" });
+  expect(trigger.getAttribute("href")).toBe("/projects/project_a");
+  fireEvent.click(trigger);
   await waitFor(() =>
-    expect(
-      screen.getByRole("link", { name: "模型设置" }).getAttribute("href"),
-    ).toBe(path),
+    expect(router.state.location.pathname).toBe("/projects/project_a"),
   );
 });
 

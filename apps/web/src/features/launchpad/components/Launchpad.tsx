@@ -1,6 +1,8 @@
 import { useEffect, useRef } from "react";
 import { Link, useLocation } from "react-router-dom";
-import { ArrowRight, SlidersHorizontal, Sparkle } from "@phosphor-icons/react";
+import { ArrowRight, SlidersHorizontal, TextAa } from "@phosphor-icons/react";
+import { BrandMark } from "../../../shared/ui/BrandMark";
+import type { CreditSummary } from "../../auth/types";
 import { useLaunchpad } from "../hooks/useLaunchpad";
 import { useLaunchpadDrop } from "../hooks/useLaunchpadDrop";
 import { countConfiguredSettings } from "../model/launchpad-draft";
@@ -11,8 +13,23 @@ import { LaunchRecipes } from "./LaunchRecipes";
 import { LaunchpadDropOverlay } from "./LaunchpadDropOverlay";
 import "./launchpad.css";
 
-export function Launchpad({ onProjectChange }: { onProjectChange: () => Promise<void> }) {
-  const launchpad = useLaunchpad(onProjectChange);
+const ignoreCreditRefresh = async () => undefined;
+
+export function Launchpad({
+  onProjectChange,
+  credits,
+  onCreditsChanged = ignoreCreditRefresh,
+}: {
+  onProjectChange: () => Promise<void>;
+  credits?: CreditSummary;
+  onCreditsChanged?: () => Promise<void>;
+}) {
+  const insufficientCredits =
+    credits !== undefined &&
+    !credits.unlimited &&
+    credits.remaining !== null &&
+    credits.remaining < credits.cost_turn;
+  const launchpad = useLaunchpad(onProjectChange, insufficientCredits, onCreditsChanged);
   const { state, assets, busy, locked } = launchpad;
   const input = useRef<HTMLTextAreaElement>(null);
   const composing = useRef(false);
@@ -31,7 +48,7 @@ export function Launchpad({ onProjectChange }: { onProjectChange: () => Promise<
     <>
       <header className="launchpad-heading">
         <h1 className="launchpad-wordmark">
-          <Sparkle size={22} weight="fill" className="launchpad-brand-mark" aria-hidden="true" />
+          <BrandMark size={28} className="launchpad-brand-mark" />
           <span>Pleiad</span>
           <span className="launchpad-wordmark-sub">Canvas</span>
         </h1>
@@ -41,7 +58,8 @@ export function Launchpad({ onProjectChange }: { onProjectChange: () => Promise<
         aria-label="统一创作舱"
         onSubmit={(event) => {
           event.preventDefault();
-          void launchpad.launch({ sendInitialMessage: true });
+          if (!insufficientCredits)
+            void launchpad.launch({ sendInitialMessage: true });
         }}
         onPaste={(event) => {
           const files = Array.from(event.clipboardData.files);
@@ -65,7 +83,7 @@ export function Launchpad({ onProjectChange }: { onProjectChange: () => Promise<
               />
             </label>
             <button type="button" disabled={busy || locked} onClick={launchpad.suggestName}>
-              <Sparkle size={12} weight="fill" aria-hidden="true" />
+              <TextAa size={12} weight="bold" aria-hidden="true" />
               自动命名
             </button>
           </div>
@@ -106,7 +124,8 @@ export function Launchpad({ onProjectChange }: { onProjectChange: () => Promise<
               event.keyCode !== 229
             ) {
               event.preventDefault();
-              event.currentTarget.form?.requestSubmit();
+              if (!insufficientCredits)
+                event.currentTarget.form?.requestSubmit();
             }
           }}
         />
@@ -138,13 +157,18 @@ export function Launchpad({ onProjectChange }: { onProjectChange: () => Promise<
             <button
               type="submit"
               className="primary launchpad-launch-btn"
-              disabled={busy || (!state.text.trim() && !assets.length && !locked)}
+              disabled={insufficientCredits || busy || (!state.text.trim() && !assets.length && !locked)}
             >
               <span>{busy ? "正在准备…" : locked ? "重试原请求" : "开始创作"}</span>
               <ArrowRight size={15} aria-hidden="true" />
             </button>
           </div>
         </div>
+        {insufficientCredits && (
+          <p className="credit-low-notice" role="status">
+            当前模型积分不足，无法继续发起模型创作，但仍可自由浏览项目、编辑图文并导出 ZIP
+          </p>
+        )}
         {state.expanded && (
           <LaunchpadSetupPanel
             state={state}

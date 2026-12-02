@@ -5,7 +5,17 @@ import { draftKey, loadLocal } from "../../../shared/storage/local";
 import { composerSchema } from "../model/draft";
 import type { AnnotationRef } from "../../assets/model/annotations";
 
-export function useComposer(projectId: string, snapshot: Snapshot | null, reload: () => Promise<void>, onProjectChange: () => Promise<void>, onProductUpload?: (id: string) => void) {
+const ignoreCreditRefresh = async () => undefined;
+
+export function useComposer(
+  projectId: string,
+  snapshot: Snapshot | null,
+  reload: () => Promise<void>,
+  onProjectChange: () => Promise<void>,
+  onCreditsChanged: () => Promise<void> = ignoreCreditRefresh,
+  onProductUpload?: (id: string) => void,
+  creditsExhausted = false,
+) {
   const [text, setText] = useState("");
   const [attachments, setAttachments] = useState<string[]>([]);
   const [taskRefs, setTaskRefs] = useState<string[]>([]);
@@ -145,6 +155,7 @@ export function useComposer(projectId: string, snapshot: Snapshot | null, reload
     setNotice("");
     await reload();
     await onProjectChange();
+    if (operation.path.endsWith("/messages")) await onCreditsChanged();
   }
 
   async function execute(operation: Pending, form?: FormData) {
@@ -244,6 +255,7 @@ export function useComposer(projectId: string, snapshot: Snapshot | null, reload
   function send(event: FormEvent) {
     event.preventDefault();
     if (
+      creditsExhausted ||
       busy ||
       uploading ||
       pending ||

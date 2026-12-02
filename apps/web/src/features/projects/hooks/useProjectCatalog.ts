@@ -2,13 +2,14 @@ import { useEffect, useRef, useState } from "react";
 import { ApiError, read, write, type Pending, type Project } from "../../../shared/api/index";
 import { sortProjects } from "../model/catalog";
 
-export function useProjectCatalog() {
+export function useProjectCatalog(enabled = true) {
   const [projects, setProjects] = useState<Project[]>([]);
   const [projectsLoaded, setProjectsLoaded] = useState(false);
   const [error, setError] = useState("");
   const renames = useRef(new Map<string, Pending>());
 
   async function refreshProjects() {
+    if (!enabled) return;
     try {
       let cursor: string | null = null;
       const all: Project[] = [];
@@ -25,7 +26,16 @@ export function useProjectCatalog() {
     } catch (failure) { setError(String(failure)); }
   }
 
-  useEffect(() => { void refreshProjects(); }, []);
+  useEffect(() => {
+    if (!enabled) {
+      setProjects([]);
+      setProjectsLoaded(false);
+      setError("");
+      return;
+    }
+    void refreshProjects();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [enabled]);
 
   async function renameProject(project: Project, nextTitle: string) {
     const title = nextTitle.trim();

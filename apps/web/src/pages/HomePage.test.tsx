@@ -10,11 +10,12 @@ import { write, type Project } from "../shared/api/index";
 
 vi.mock("../shared/api/index", async (original) => ({ ...await original<object>(), read: vi.fn().mockResolvedValue({ asset_versions: [] }), write: vi.fn() }));
 const refresh = vi.fn().mockResolvedValue(undefined);
+const refreshCredits = vi.fn().mockResolvedValue(undefined);
 const writeMock = vi.mocked(write);
 const file = (name = "product.png") => new File(["image"], name, { type: "image/png" });
 function mount(projects: Project[] = []) {
   return render(<StrictMode><MemoryRouter><Routes>
-    <Route path="/" element={<Home projects={projects} projectsLoaded onProjectChange={refresh} />} />
+    <Route path="/" element={<Home projects={projects} projectsLoaded onProjectChange={refresh} onCreditsChanged={refreshCredits} />} />
     <Route path="/projects/:id" element={<p>工作台</p>} />
   </Routes></MemoryRouter></StrictMode>);
 }
@@ -46,7 +47,7 @@ it("assembles the ready composer and fills all four real recipe controls", () =>
   }
   expect(writeMock).not.toHaveBeenCalled();
 });
-it("handles IME Enter and Shift Enter without submission then submits a plain Enter", async () => {
+it("handles IME Enter and Shift Enter then refreshes credits after a plain Enter submission", async () => {
   mount(); const editor = screen.getByLabelText("首页创作需求");
   fireEvent.change(editor, { target: { value: "测试商品" } });
   fireEvent.compositionStart(editor); fireEvent.keyDown(editor, { key: "Enter", isComposing: true });
@@ -54,6 +55,7 @@ it("handles IME Enter and Shift Enter without submission then submits a plain En
   expect(writeMock).not.toHaveBeenCalled();
   fireEvent.keyDown(editor, { key: "Enter" });
   await screen.findByText("工作台"); expect(writeMock).toHaveBeenCalledTimes(2);
+  expect(refreshCredits).toHaveBeenCalledTimes(1);
   expect(localStorage.getItem("canvas:home")).toBeNull(); expect(localStorage.getItem("canvas:home-create")).toBeNull();
 });
 it("cycles thumbnail roles removes images and reclaims every object URL including unmount", () => {

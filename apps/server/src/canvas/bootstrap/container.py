@@ -13,6 +13,7 @@ from canvas.agents.tools.deliveries import delivery_tool
 from canvas.agents.tools.images import ImageTools
 from canvas.application.assets.resolver import ProjectImageResolver
 from canvas.application.assets.service import Assets
+from canvas.application.credits.service import CreditService
 from canvas.application.deliveries.service import Deliveries
 from canvas.application.model_settings.service import ModelManagement
 from canvas.application.projects.service import Projects
@@ -34,6 +35,7 @@ class Services:
     settings: Settings
     database: Database
     content: ContentStore
+    credits: CreditService
     projects: Projects
     assets: Assets
     deliveries: Deliveries
@@ -47,16 +49,20 @@ class Services:
         if coordinator is None:
             database = Database(settings.workspace / "product.sqlite3")
             content = ContentStore(settings.workspace / "content" / "sha256")
-            projects = Projects(database, content)
+            credits = CreditService.from_env(database)
+            projects = Projects(database, content, credits)
         else:
             if coordinator.workspace.resolve() != settings.workspace.resolve():
                 raise ValueError("Coordinator and application must share the same workspace")
             projects = coordinator.projects
             database, content = projects.database, projects.content
+            credits = projects.credits or CreditService.from_env(database)
+            projects.credits = credits
         return cls(
             settings,
             database,
             content,
+            credits,
             projects,
             Assets(projects),
             Deliveries(projects),
@@ -85,7 +91,10 @@ class Services:
         if execution.image_configuration_id is None:
             return ()
         tools = ImageTools(
-            self.management, execution, ProjectImageResolver(self.projects, execution.project_id)
+            self.management,
+            execution,
+            ProjectImageResolver(self.projects, execution.project_id),
+            credits=self.credits,
         )
         return tools.plan_tool(), tools.tool()
 

@@ -6,7 +6,7 @@ import { modelApiTypesSchema, modelReceiptSchema, modelReturnPath, modelSlotSche
 import { roles, checkLabels, requiredChecks, formSchema, pendingSchema, storageKey, formFor, isActivatableDraft, slotFor, validateForm, type ModelForm, type TestAction, type PendingCommand } from "../model/form";
 import { useModelSettingsStream } from "./useModelSettingsStream";
 
-export function useModelSettings() {
+export function useModelSettings(readOnly = false) {
   const navigate = useNavigate();
   const [search] = useSearchParams();
   const returnPath = modelReturnPath(search.get("returnTo"));
@@ -41,9 +41,9 @@ export function useModelSettings() {
   const pendingRef = useRef<PendingCommand | null>(null);
   const leaving = useRef<HTMLDialogElement>(null);
   const testDialog = useRef<HTMLDialogElement>(null);
-  const dirty = roles.some((role) => forms[role].dirty);
-  const hasActivatableDraft = snapshot?.roles.some(isActivatableDraft) ?? false;
-  const blocker = useBlocker(dirty || pending !== null);
+  const dirty = !readOnly && roles.some((role) => forms[role].dirty);
+  const hasActivatableDraft = !readOnly && (snapshot?.roles.some(isActivatableDraft) ?? false);
+  const blocker = useBlocker(!readOnly && (dirty || pending !== null));
 
   const applySnapshot = useCallback((next: ModelSnapshot) => {
     if (
@@ -60,7 +60,7 @@ export function useModelSettings() {
                 const slot = slotFor(next, role);
                 return [
                   role,
-                  current[role].dirty
+                  !readOnly && current[role].dirty
                     ? current[role]
                     : formFor(slot.draft ?? slot.active, slot.revision),
                 ];
@@ -69,7 +69,7 @@ export function useModelSettings() {
         );
     }
     return snapshotRef.current;
-  }, []);
+  }, [readOnly]);
   const refresh = useCallback(async (signal?: AbortSignal) => applySnapshot(modelSnapshotSchema.parse(await read<unknown>("/admin/models", signal))), [applySnapshot]);
   useModelSettingsStream(streamSequence, applySnapshot, refresh, setError);
 
@@ -96,24 +96,26 @@ export function useModelSettings() {
             slotFor(next, "image").revision,
           ),
         };
-        try {
-          const saved = localStorage.getItem(storageKey);
-          if (saved !== null) {
-            const stored = z
-              .object({ text: formSchema, vision: formSchema.default(formFor(null)), image: formSchema })
-              .parse(JSON.parse(saved));
-            for (const role of roles)
-              if (stored[role].dirty)
-                initial[role] = { ...stored[role], key: "" };
+        if (!readOnly) {
+          try {
+            const saved = localStorage.getItem(storageKey);
+            if (saved !== null) {
+              const stored = z
+                .object({ text: formSchema, vision: formSchema.default(formFor(null)), image: formSchema })
+                .parse(JSON.parse(saved));
+              for (const role of roles)
+                if (stored[role].dirty)
+                  initial[role] = { ...stored[role], key: "" };
+            }
+            const command = localStorage.getItem(`${storageKey}:pending`);
+            if (command !== null) {
+              const value = pendingSchema.parse(JSON.parse(command));
+              pendingRef.current = value;
+              setPending(value);
+            }
+          } catch {
+            setStorageError("无法恢复本地草稿，请核对配置。");
           }
-          const command = localStorage.getItem(`${storageKey}:pending`);
-          if (command !== null) {
-            const value = pendingSchema.parse(JSON.parse(command));
-            pendingRef.current = value;
-            setPending(value);
-          }
-        } catch {
-          setStorageError("无法恢复本地草稿，请核对配置。");
         }
         setForms(initial);
         setApiTypes(supported);
@@ -132,10 +134,10 @@ export function useModelSettings() {
       live = false;
       controller.abort();
     };
-  }, [refresh, retryLoad]);
+  }, [readOnly, refresh, retryLoad]);
 
   useEffect(() => {
-    if (!ready) return;
+    if (readOnly || !ready) return;
     try {
       const saved = Object.fromEntries(
         roles.map((role) => [role, { ...forms[role], key: undefined }]),
@@ -144,7 +146,26 @@ export function useModelSettings() {
     } catch {
       setStorageError("草稿仅保留在当前页面。");
     }
-  }, [forms, ready]);
+  }, [forms, readOnly, ready]);
+
+  useEffect(() => {
+    if (!readOnly) return;
+    pendingRef.current = null;
+    setPending(null);
+    setTestAction(null);
+    setConflicts({ text: false, vision: false, image: false });
+    setStorageError("");
+    const current = snapshotRef.current;
+    if (current)
+      setForms(
+        Object.fromEntries(
+          roles.map((role) => {
+            const slot = slotFor(current, role);
+            return [role, formFor(slot.draft ?? slot.active, slot.revision)];
+          }),
+        ) as Record<ModelRole, ModelForm>,
+      );
+  }, [readOnly]);
 
   useEffect(() => {
     if (!dirty) return;
@@ -174,6 +195,7 @@ export function useModelSettings() {
   }, [blocker]);
 
   function change(role: ModelRole, patch: Partial<ModelForm>) {
+    if (readOnly) return;
     setForms((current) => ({
       ...current,
       [role]: { ...current[role], ...patch, dirty: true },
@@ -183,6 +205,7 @@ export function useModelSettings() {
   }
 
   function remember(value: PendingCommand | null) {
+    if (readOnly) return;
     pendingRef.current = value;
     setPending(value);
     try {
@@ -194,6 +217,7 @@ export function useModelSettings() {
   }
 
   async function command(path: string, body: Record<string, unknown>) {
+    if (readOnly) throw new Error("当前账号仅可读取模型设置");
     if (pendingRef.current !== null) throw new Error("请先核验原请求");
     const operation = { path, command_id: crypto.randomUUID() };
     remember(operation);
@@ -218,6 +242,7 @@ export function useModelSettings() {
   }
 
   async function saveRole(role: ModelRole): Promise<ModelSlot> {
+    if (readOnly) throw new Error("当前账号仅可读取模型设置");
     const current = snapshotRef.current;
     if (current === null) throw new Error("模型设置尚未读取完成");
     const slot = slotFor(current, role);
@@ -281,7 +306,7 @@ export function useModelSettings() {
   }
 
   async function reconcile() {
-    if (pending === null) return;
+    if (readOnly || pending === null) return;
     setBusy(true);
     setError("");
     try {
@@ -316,6 +341,7 @@ export function useModelSettings() {
   }
 
   async function runTest() {
+    if (readOnly) return;
     const action = testAction;
     if (action === null) return;
     testDialog.current?.close();
@@ -345,11 +371,13 @@ export function useModelSettings() {
   }
 
   function askTest(action: TestAction) {
+    if (readOnly) return;
     setTestAction(action);
     testDialog.current?.showModal();
   }
 
   async function save(activate: boolean, leave = false) {
+    if (readOnly) return;
     if (activate && !dirty && !hasActivatableDraft) return;
     setBusy(true);
     setError("");
@@ -421,6 +449,7 @@ export function useModelSettings() {
   }
 
   async function retryPreview(testId: string) {
+    if (readOnly) return;
     setBusy(true);
     setError("");
     try {
@@ -434,6 +463,7 @@ export function useModelSettings() {
   }
 
   function discard() {
+    if (readOnly) return;
     try {
       localStorage.removeItem(storageKey);
       leaving.current?.close();
@@ -446,6 +476,7 @@ export function useModelSettings() {
   }
 
   function reviewConflict(role: ModelRole) {
+    if (readOnly) return;
     const current = snapshotRef.current;
     if (current === null) return;
     const slot = slotFor(current, role);
@@ -464,6 +495,7 @@ export function useModelSettings() {
   }
 
   async function deactivate(role: ModelRole) {
+    if (readOnly) return;
     const current = snapshotRef.current;
     if (current === null) return;
     setBusy(true);
@@ -481,5 +513,5 @@ export function useModelSettings() {
     }
   }
 
-  return { ready, snapshot, apiTypes, error, setError, setRetryLoad, leave, returnPath, pending, busy, reconcile, storageError, forms, conflicts, errors, change, askTest, reviewConflict, retryPreview, deactivate, notice, dirty, hasActivatableDraft, save, testDialog, setTestAction, testAction, runTest, leaving, blocker, discard };
+  return { ready, snapshot, apiTypes, error, setError, setRetryLoad, leave, returnPath, pending: readOnly ? null : pending, busy, reconcile, storageError, forms, conflicts, errors, change, askTest, reviewConflict, retryPreview, deactivate, notice, dirty, hasActivatableDraft, save, testDialog, setTestAction, testAction, runTest, leaving, blocker, discard };
 }

@@ -5,7 +5,7 @@ import { ModelRoleCard } from "./ModelRoleCard";
 import { ModelConfirmDialogs } from "./ModelConfirmDialogs";
 import "./model-settings.css";
 
-export function ModelSettings() {
+export function ModelSettings({ readOnly = false }: { readOnly?: boolean }) {
   const {
     ready,
     snapshot,
@@ -38,7 +38,7 @@ export function ModelSettings() {
     leaving,
     blocker,
     discard,
-  } = useModelSettings();
+  } = useModelSettings(readOnly);
 
   if (!ready || snapshot === null || apiTypes === null) {
     return (
@@ -72,7 +72,9 @@ export function ModelSettings() {
         <div>
           <h1>模型设置</h1>
           <p className="model-page-subtitle">
-            分别配置文本、视觉与图片生成模型，测试通过后统一启用
+            {readOnly
+              ? "当前为只读视图，服务地址与凭据已安全遮罩"
+              : "分别配置文本、视觉与图片生成模型，测试通过后统一启用"}
           </p>
         </div>
         <button type="button" className="model-back" onClick={leave}>
@@ -81,7 +83,13 @@ export function ModelSettings() {
         </button>
       </div>
 
-      {pending && (
+      {readOnly && (
+        <div className="model-readonly-banner" role="status">
+          当前账号对模型设置仅拥有只读权限，服务地址已脱敏展示，修改配置与连通性测试仅限管理员。
+        </div>
+      )}
+
+      {!readOnly && pending && (
         <div className="model-callout" role="status">
           <WarningCircle size={18} />
           <span>提交结果待确认</span>
@@ -118,6 +126,7 @@ export function ModelSettings() {
             conflict={conflicts[role]}
             busy={busy}
             hasPending={pending !== null}
+            readOnly={readOnly}
             onChange={change}
             onAskTest={askTest}
             onReviewConflict={reviewConflict}
@@ -127,41 +136,45 @@ export function ModelSettings() {
         ))}
       </div>
 
-      <footer className="model-footer">
-        <span role="status">{notice || (dirty ? "有未保存的修改" : "")}</span>
-        <button type="button" onClick={leave} disabled={busy}>
-          {dirty ? "取消" : "返回"}
-        </button>
-        <button
-          type="button"
-          className="primary"
-          disabled={busy || pending !== null || (!dirty && !hasActivatableDraft)}
-          onClick={() => void save(true)}
-        >
-          {busy ? (
-            <>
-              <CircleNotch size={17} className="spinning" />
-              正在保存
-            </>
-          ) : (
-            "保存并启用"
-          )}
-        </button>
-      </footer>
+      {!readOnly && (
+        <footer className="model-footer">
+          <span role="status">{notice || (dirty ? "有未保存的修改" : "")}</span>
+          <button type="button" onClick={leave} disabled={busy}>
+            {dirty ? "取消" : "返回"}
+          </button>
+          <button
+            type="button"
+            className="primary"
+            disabled={busy || pending !== null || (!dirty && !hasActivatableDraft)}
+            onClick={() => void save(true)}
+          >
+            {busy ? (
+              <>
+                <CircleNotch size={17} className="spinning" />
+                正在保存
+              </>
+            ) : (
+              "保存并启用"
+            )}
+          </button>
+        </footer>
+      )}
 
-      <ModelConfirmDialogs
-        testDialog={testDialog}
-        testAction={testAction}
-        fixtureUrl={apiTypes.fixture_url}
-        onClearTestAction={() => setTestAction(null)}
-        onRunTest={runTest}
-        leavingDialog={leaving}
-        pending={pending}
-        busy={busy}
-        blocker={blocker}
-        onDiscard={discard}
-        onSaveAndLeave={() => save(false, true)}
-      />
+      {!readOnly && (
+        <ModelConfirmDialogs
+          testDialog={testDialog}
+          testAction={testAction}
+          fixtureUrl={apiTypes.fixture_url}
+          onClearTestAction={() => setTestAction(null)}
+          onRunTest={runTest}
+          leavingDialog={leaving}
+          pending={pending}
+          busy={busy}
+          blocker={blocker}
+          onDiscard={discard}
+          onSaveAndLeave={() => save(false, true)}
+        />
+      )}
     </main>
   );
 }

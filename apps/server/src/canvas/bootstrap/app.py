@@ -5,6 +5,7 @@ from pathlib import Path
 
 from fastapi import FastAPI
 
+from canvas.api.auth import AuthService, allowed_hosts_from_env
 from canvas.api.routes.a2ui import a2ui_router
 from canvas.api.routes.assets import assets_router
 from canvas.api.routes.conversations import conversations_router
@@ -27,17 +28,21 @@ def create_app(workspace: Path | None = None, coordinator: Coordinator | None = 
     """Compose the same-origin app with an owned workspace and optional test SDK binding."""
     services = Services.create(Settings.load(workspace), coordinator)
     token = secrets.token_urlsafe(32)
+    auth = AuthService.from_env(services.settings.workspace, services.credits)
+    allowed_hosts = allowed_hosts_from_env()
     app = FastAPI(
         title="Pleiad Canvas",
         version="0.1.0",
         lifespan=services.lifespan,
         responses={
-            status: {"model": ErrorResponse} for status in (400, 403, 404, 409, 413, 415, 422, 429, 503)
+            status: {"model": ErrorResponse}
+            for status in (400, 401, 402, 403, 404, 409, 413, 415, 422, 429, 503)
         },
     )
     app.state.services = services
-    install_security(app, token)
-    app.include_router(system_router(services.projects, services.management, token))
+    app.state.auth = auth
+    install_security(app, token, auth, allowed_hosts)
+    app.include_router(system_router(services.projects, services.management, token, auth, services.credits))
     app.include_router(model_router(services.management))
     app.include_router(event_router(services.projects, services.management))
     app.include_router(projects_router(services.projects))
@@ -55,6 +60,7 @@ def create_app(workspace: Path | None = None, coordinator: Coordinator | None = 
             services.model_binding if coordinator is None else None,
             services.image_binding if coordinator is None else None,
             services.vision_binding if coordinator is None else None,
+            credits=services.credits,
         )
     )
     app.include_router(executions_router(services.model_binding if coordinator is None else None))

@@ -7,6 +7,7 @@ from typing import cast
 from pydantic import JsonValue, ValidationError
 
 from canvas.application.a2ui.persistence import supersede_open_surfaces
+from canvas.application.credits.service import CreditService
 from canvas.application.projects.turn_context import creative_context, image_descriptor, reference_descriptor
 from canvas.contracts.http.commands import (
     CreateProject,
@@ -36,10 +37,13 @@ type OptionalModelBinding = Callable[[sqlite3.Connection], tuple[str, str] | Non
 class Projects:
     """Apply project commands with ownership checks and atomic command receipts."""
 
-    def __init__(self, database: Database, content: ContentStore) -> None:
+    def __init__(
+        self, database: Database, content: ContentStore, credits: CreditService | None = None
+    ) -> None:
         """Bind the product transaction store and verified image content store."""
         self.database = database
         self.content = content
+        self.credits = credits
 
     def project(self, connection: sqlite3.Connection, project_id: str, *, writable: bool = False) -> Project:
         """Load a workspace and reject writes to an archived project."""
@@ -323,8 +327,12 @@ class Projects:
         bind_model: ModelBinding | None = None,
         bind_image: OptionalModelBinding | None = None,
         bind_vision: OptionalModelBinding | None = None,
+        actor_username: str | None = None,
+        actor_role: str | None = None,
     ) -> Receipt:
         """Accept a user message once, superseding open questions in the same transaction."""
+        if (actor_username is None) != (actor_role is None):
+            raise ValueError("Actor username and role must be provided together")
 
         def mutate(connection: sqlite3.Connection) -> JsonMap:
             self.project(connection, project_id, writable=True)
@@ -336,11 +344,15 @@ class Projects:
                 bind_model=bind_model,
                 bind_image=bind_image,
                 bind_vision=bind_vision,
+                actor_username=actor_username,
+                actor_role=actor_role,
             )
 
         payload = command.model_dump(mode="json")
         if command.turn_overrides is None:
             payload.pop("turn_overrides")
+        if actor_username is not None and actor_role is not None:
+            payload.update(actor_username=actor_username, actor_role=actor_role)
         return self.database.command(
             command.command_id, f"POST /projects/{project_id}/messages", payload, mutate
         )
@@ -356,8 +368,13 @@ class Projects:
         bind_vision: OptionalModelBinding | None = None,
         original_execution: Execution | None = None,
         a2ui_submission: SurfaceSubmission | None = None,
+        actor_username: str | None = None,
+        actor_role: str | None = None,
+        credits: CreditService | None = None,
     ) -> JsonMap:
         """Persist one accepted user turn inside its caller's command transaction."""
+        if (actor_username is None) != (actor_role is None):
+            raise ValueError("Actor username and role must be provided together")
         project = self.project(connection, project_id, writable=True)
         if original_execution is not None and original_execution.project_id != project_id:
             raise CanvasError(404, "resource_not_found", "原对话不属于当前项目。")
@@ -437,6 +454,11 @@ class Projects:
             image_binding_fingerprint=None if image_binding is None else image_binding[1],
             input_snapshot={
                 **creative_context(setup, command.turn_overrides, user_source, original_snapshot),
+                **(
+                    {"actor_username": actor_username, "actor_role": actor_role}
+                    if actor_username is not None and actor_role is not None
+                    else {}
+                ),
                 "creative_brief": next(
                     (
                         item.model_dump(mode="json")
@@ -493,6 +515,18 @@ class Projects:
                         },
                     }
                 }
+            )
+        credit_service = credits or self.credits
+        if credit_service is not None and actor_username is not None and actor_role is not None:
+            credit_service.charge_in_tx(
+                connection,
+                username=actor_username,
+                unlimited=actor_role != "guest",
+                entry_id=f"turn:{project_id}:{command.command_id}",
+                cost=credit_service.cost_turn,
+                reason="execution_turn",
+                project_id=project_id,
+                execution_id=execution.execution_id,
             )
         self.database.put(connection, "message", message.message_id, message)
         for previous in self.database.records(connection, project_id, "execution", Execution):

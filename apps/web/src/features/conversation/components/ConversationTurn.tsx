@@ -19,6 +19,7 @@ import { A2UISurfaceCard } from "../../a2ui/components/A2UISurfaceCard";
 export { ExecutionStatus };
 
 type Execute = (operation: Pending) => Promise<boolean>;
+const ignoreCreditRefresh = async () => undefined;
 
 const MODEL_SETTINGS_FAILURE_CODES = new Set([
   "model_not_configured",
@@ -35,6 +36,7 @@ export function ConversationTurn({
   locked,
   execute,
   reload,
+  onCreditsChanged = ignoreCreditRefresh,
   onTask,
   onReferenceImage,
 }: {
@@ -45,6 +47,7 @@ export function ConversationTurn({
   locked: boolean;
   execute: Execute;
   reload: () => Promise<void>;
+  onCreditsChanged?: () => Promise<void>;
   onTask: (id: string, trigger: HTMLButtonElement) => void;
   onReferenceImage: (id: string, annotations?: AnnotationRef) => void;
 }) {
@@ -283,7 +286,12 @@ export function ConversationTurn({
         </AgentTimeline>
         {surfaces.map((surface) => (
           <ErrorBoundary key={surface.surface_id} fallbackTitle="创作确认卡片无法显示">
-            <A2UISurfaceCard surface={surface} locked={locked} reload={reload} />
+            <A2UISurfaceCard
+              surface={surface}
+              locked={locked}
+              reload={reload}
+              onCreditsChanged={onCreditsChanged}
+            />
           </ErrorBoundary>
         ))}
         {savedWork &&

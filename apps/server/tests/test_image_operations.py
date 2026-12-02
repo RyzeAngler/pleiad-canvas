@@ -6,8 +6,10 @@ import httpx
 import pytest
 from canvas.agents.tools.images import ImageTools
 from canvas.application.assets.resolver import ProjectImageResolver
+from canvas.application.credits.service import CreditService
 from canvas.application.projects.service import Projects
-from canvas.domain.images import ImageOperation
+from canvas.contracts.tools.images import CreateImages
+from canvas.domain.images import ImageOperation, ImagePlan
 from canvas.infrastructure.content.store import ContentStore
 from canvas.infrastructure.persistence.database import Database
 from pleiad.models.images.client import ImageClient
@@ -65,6 +67,231 @@ def install_provider(monkeypatch, provider):
             download_transport=httpx.MockTransport(provider),
         ),
     )
+
+
+async def credited_image_tool(
+    projects,
+    tmp_path,
+    credits,
+    *,
+    actor_role="guest",
+    actor_username="guest",
+):
+    project_id, execution = enqueue(projects, f"{actor_role}-credit-image")
+    execution = execution.model_copy(
+        update={
+            "input_snapshot": {
+                **execution.input_snapshot,
+                "actor_username": actor_username,
+                "actor_role": actor_role,
+            }
+        }
+    )
+    await save_ready(projects, execution)
+    base = image_tools(projects, tmp_path, execution)
+    tool = ImageTools(
+        base.service.management,
+        base.execution,
+        ProjectImageResolver(projects, project_id),
+        credits=credits,
+    )
+    return project_id, tool, ToolContext(call_id="image-credit", run_id="credit-run")
+
+
+def image_credit_rows(projects, username="guest"):
+    with projects.database.connect() as connection:
+        rows = connection.execute(
+            "SELECT entry_id,delta,reason FROM account_credit_ledger "
+            "WHERE username=? ORDER BY created_at,entry_id",
+            (username,),
+        ).fetchall()
+    return [dict(row) for row in rows]
+
+
+async def test_guest_image_plan_reports_total_required_and_remaining_credits(projects, tmp_path):
+    credits = CreditService(projects.database, guest_credits=30, cost_turn=10, cost_image=20)
+    _, tool, context = await credited_image_tool(projects, tmp_path, credits)
+
+    result = await tool.plan(
+        context,
+        {"images": [plan_item(width=40, height=20, count=2)]},
+    )
+
+    assert result == {
+        "status": "limited",
+        "code": "insufficient_credits",
+        "reason": "当前账号剩余模型积分（30 积分）不足以生成计划中的 2 张图片"
+        "（每张 20 积分），请减少出图张数或联系管理员补充额度。",
+        "remaining_credits": 30,
+        "required_credits": 40,
+    }
+    with projects.database.connect() as connection:
+        assert (
+            projects.database.find(
+                connection,
+                f"image_plan_{tool.execution.execution_id}",
+                ImagePlan,
+            )
+            is None
+        )
+    assert image_credit_rows(projects) == []
+
+
+async def test_guest_image_admission_charges_requested_count_once_for_existing_operation(projects, tmp_path):
+    credits = CreditService(projects.database, guest_credits=60, cost_turn=10, cost_image=20)
+    project_id, tool, context = await credited_image_tool(projects, tmp_path, credits)
+    assert (await tool.plan(context, {"images": [plan_item(width=40, height=20, count=2)]}))[
+        "status"
+    ] == "planned"
+    request = CreateImages(
+        purpose="cover",
+        prompt="A green cup",
+        count=2,
+        reference_version_ids=[],
+    )
+
+    admitted = tool.service.admit(request)
+    replay = tool.service.admit(request)
+
+    assert isinstance(admitted, tuple)
+    assert replay["status"] == "unknown"
+    assert credits.summary_for_account(username="guest", unlimited=False).model_dump() == {
+        "unlimited": False,
+        "total": 60,
+        "used": 40,
+        "remaining": 20,
+        "cost_turn": 10,
+        "cost_image": 20,
+    }
+    rows = image_credit_rows(projects)
+    assert len(rows) == 1
+    assert rows[0]["delta"] == -40 and rows[0]["reason"] == "image_generation"
+    with projects.database.connect() as connection:
+        operations = projects.database.records(connection, project_id, "image_operation", ImageOperation)
+    assert len(operations) == 1 and operations[0].requested_count == 2
+
+
+async def test_guest_image_edit_admission_charges_the_same_per_image_cost(projects, tmp_path):
+    credits = CreditService(projects.database, guest_credits=40, cost_turn=10, cost_image=20)
+    project_id, tool, context = await credited_image_tool(projects, tmp_path, credits)
+    reference_id = upload(projects, project_id, "edit-credit-reference")
+    source = generated_image(
+        projects,
+        project_id,
+        reference_id,
+        execution_id=tool.execution.execution_id,
+    )
+    assert (await tool.plan(context, {"images": [plan_item(width=40, height=20)]}))["status"] == "planned"
+
+    admitted = tool.service.admit(
+        CreateImages(
+            purpose="cover",
+            prompt="Make the background warmer",
+            count=1,
+            reference_version_ids=[source.asset_version_id],
+            revises_version_id=source.asset_version_id,
+        )
+    )
+
+    assert isinstance(admitted, tuple)
+    assert credits.summary_for_account(username="guest", unlimited=False).used == 20
+    assert image_credit_rows(projects)[0]["delta"] == -20
+
+
+async def test_guest_image_admission_rejects_before_operation_or_provider_call(
+    projects, tmp_path, monkeypatch
+):
+    credits = CreditService(projects.database, guest_credits=20, cost_turn=10, cost_image=20)
+    project_id, tool, context = await credited_image_tool(projects, tmp_path, credits)
+    assert (await tool.plan(context, {"images": [plan_item(width=40, height=20)]}))["status"] == "planned"
+    with projects.database.connect(write=True) as connection:
+        credits.charge_in_tx(
+            connection,
+            username="guest",
+            unlimited=False,
+            entry_id=f"turn:{project_id}:already-spent",
+            cost=10,
+            reason="execution_turn",
+            project_id=project_id,
+            execution_id=tool.execution.execution_id,
+        )
+
+    def unexpected_provider(**kwargs):
+        pytest.fail("Insufficient image credits must stop before constructing a provider client")
+
+    monkeypatch.setattr("canvas.application.creative.images.ImageClient", unexpected_provider)
+    result = await tool.create(
+        context,
+        {
+            "purpose": "cover",
+            "prompt": "A green cup",
+            "count": 1,
+            "reference_version_ids": [],
+        },
+    )
+
+    assert result["status"] == "limited"
+    assert result["code"] == "insufficient_credits"
+    assert result["remaining_credits"] == 10
+    assert result["required_credits"] == 20
+    assert "剩余 10 积分" in result["reason"]
+    with projects.database.connect() as connection:
+        assert projects.database.records(connection, project_id, "image_operation", ImageOperation) == []
+    assert [row["reason"] for row in image_credit_rows(projects)] == ["execution_turn"]
+
+
+async def test_concurrent_guest_image_admission_charges_and_inserts_once(projects, tmp_path):
+    credits = CreditService(projects.database, guest_credits=100, cost_turn=10, cost_image=20)
+    project_id, tool, context = await credited_image_tool(projects, tmp_path, credits)
+    assert (await tool.plan(context, {"images": [plan_item(width=40, height=20, count=2)]}))[
+        "status"
+    ] == "planned"
+    request = CreateImages(
+        purpose="cover",
+        prompt="A green cup",
+        count=2,
+        reference_version_ids=[],
+    )
+    barrier = threading.Barrier(2)
+
+    def admit():
+        barrier.wait()
+        return tool.service.admit(request)
+
+    first, second = await asyncio.gather(asyncio.to_thread(admit), asyncio.to_thread(admit))
+
+    assert sum(isinstance(result, tuple) for result in (first, second)) == 1
+    assert credits.summary_for_account(username="guest", unlimited=False).used == 40
+    assert len(image_credit_rows(projects)) == 1
+    with projects.database.connect() as connection:
+        operations = projects.database.records(connection, project_id, "image_operation", ImageOperation)
+    assert len(operations) == 1
+
+
+async def test_admin_image_admission_bypasses_credit_ledger(projects, tmp_path):
+    credits = CreditService(projects.database, guest_credits=0, cost_turn=10, cost_image=20)
+    project_id, tool, context = await credited_image_tool(
+        projects,
+        tmp_path,
+        credits,
+        actor_role="admin",
+        actor_username="admin",
+    )
+    assert (await tool.plan(context, {"images": [plan_item(width=40, height=20)]}))["status"] == "planned"
+    admitted = tool.service.admit(
+        CreateImages(
+            purpose="cover",
+            prompt="A green cup",
+            count=1,
+            reference_version_ids=[],
+        )
+    )
+
+    assert isinstance(admitted, tuple)
+    assert credits.summary_for_account(username="admin", unlimited=True).unlimited is True
+    assert image_credit_rows(projects, "admin") == []
+    with projects.database.connect() as connection:
+        assert len(projects.database.records(connection, project_id, "image_operation", ImageOperation)) == 1
 
 
 @pytest.mark.parametrize("interruption", ["timeout", "cancel"])

@@ -22,6 +22,7 @@ test-results/
 # Local designs, manual evaluations, and scratch files
 /docs/*
 !/docs/ARCHITECTURE.md
+!/docs/CLOUDBASE_DEPLOY.md
 /scripts/
 /design-qa.md
 /test.py

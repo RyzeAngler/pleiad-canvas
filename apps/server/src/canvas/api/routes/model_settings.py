@@ -1,6 +1,7 @@
-from fastapi import APIRouter
+from fastapi import APIRouter, Request
 from fastapi.responses import Response
 
+from canvas.api.auth import is_guest_request, mask_model_snapshot
 from canvas.application.model_settings.service import ModelManagement
 from canvas.contracts.http.commands import Command
 from canvas.contracts.http.model_settings import (
@@ -68,14 +69,16 @@ def model_router(service: ModelManagement) -> APIRouter:
         )
 
     @router.get("/models", response_model=ModelSettingsSnapshot, response_model_exclude_unset=True)
-    def models() -> ModelSettingsSnapshot:
+    def models(request: Request) -> ModelSettingsSnapshot:
         """Read all roles and their tests in a consistent management snapshot."""
-        return service.snapshot()
+        snapshot = service.snapshot()
+        return mask_model_snapshot(snapshot) if is_guest_request(request) else snapshot
 
     @router.get("/models/{role}", response_model=ModelSettingsSnapshot, response_model_exclude_unset=True)
-    def model(role: ModelRole) -> ModelSettingsSnapshot:
+    def model(role: ModelRole, request: Request) -> ModelSettingsSnapshot:
         """Read one role without exposing credential values or references."""
-        return service.snapshot(role)
+        snapshot = service.snapshot(role)
+        return mask_model_snapshot(snapshot) if is_guest_request(request) else snapshot
 
     @router.get("/model-commands/{command_id}")
     def receipt(command_id: Identifier) -> ModelReceipt:

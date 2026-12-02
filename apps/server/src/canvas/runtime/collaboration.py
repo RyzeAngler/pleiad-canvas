@@ -51,7 +51,12 @@ from canvas.domain.errors import CanvasError
 from canvas.domain.executions import Execution
 from canvas.domain.projects import Project
 from canvas.domain.tasks import AgentTask
-from canvas.runtime.context import ConversationTokenCounter, conversation_limits, history_summarizer
+from canvas.runtime.context import (
+    ConversationTokenCounter,
+    conversation_limits,
+    history_summarizer,
+    model_visible_snapshot,
+)
 from canvas.runtime.images import TextContextRenderer, input_blocks
 from canvas.runtime.tasks import TaskRecords
 from canvas.runtime.tool_runtime import CanvasToolRuntime
@@ -429,7 +434,7 @@ class ProjectCollaboration:
                     "role": role,
                     "assignment": instructions,
                     **({"title": title.strip()} if title else {}),
-                    "product_context": snapshot,
+                    "product_context": model_visible_snapshot(snapshot),
                     "image_version_ids": list(dict.fromkeys(selected)),
                     "review_targets": review_targets,
                 },

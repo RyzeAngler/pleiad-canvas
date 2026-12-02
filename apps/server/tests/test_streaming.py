@@ -19,6 +19,7 @@ from pleiad.models.openai.response import OpenAIStreamChoice, OpenAIStreamChunk,
 from pleiad.sessions.input import InputEnvelope
 from pleiad.sessions.records import RunReceipt
 from pydantic import TypeAdapter
+from starlette.datastructures import State
 
 from tests.conftest import ModelBoundary
 from tests.test_agent_tasks import DelegatingModel
@@ -226,6 +227,9 @@ async def test_unavailable_product_history_requires_resync(projects, tmp_path):
 
 
 class ConnectedRequest:
+    def __init__(self):
+        self.state = State()
+
     async def is_disconnected(self):
         return False
 

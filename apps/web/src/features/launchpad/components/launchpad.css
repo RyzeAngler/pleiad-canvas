@@ -33,8 +33,9 @@
 }
 
 .launchpad-brand-mark {
-  color: var(--accent);
   flex-shrink: 0;
+  border-radius: 8px;
+  box-shadow: 0 3px 10px rgba(26, 25, 24, 0.14);
 }
 
 .launchpad-wordmark-sub {
@@ -754,6 +755,10 @@
 }
 
 .launchpad-feedback {
+  margin-top: 10px;
+}
+
+.launchpad > .credit-low-notice {
   margin-top: 10px;
 }
 

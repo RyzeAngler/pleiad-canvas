@@ -19,6 +19,7 @@ import {
   type ModelSlot,
   type ModelSnapshot,
 } from "../api";
+import { formFor } from "../model/form";
 
 function configuration(
   role: ModelRole,
@@ -133,10 +134,10 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-function mount(path = "/admin/models", initialEntries = [path]) {
+function mount(path = "/admin/models", initialEntries = [path], readOnly = false) {
   const router = createMemoryRouter(
     [
-      { path: "/admin/models", element: <ModelSettings /> },
+      { path: "/admin/models", element: <ModelSettings readOnly={readOnly} /> },
       { path: "/", element: <p>首页内容</p> },
       { path: "/projects/:projectId", element: <p>项目内容</p> },
     ],
@@ -685,6 +686,165 @@ describe("Model settings", () => {
       JSON.parse(postCalls("/image/deactivations")[0][1].body).expected_revision,
     ).toBe(1);
     expect(postCalls("/model-activations")).toHaveLength(0);
+  });
+
+  it("ignores stale admin-local state in read-only mode without recovery or writes", async () => {
+    const text = {
+      ...configuration("text"),
+      base_url: "https://t***t.p*****e.com/•••",
+      api_key_set: false,
+    };
+    const vision = {
+      ...configuration("vision"),
+      api_type: "openai_chat_completions" as const,
+      base_url: "https://v****n.p*****e.com/•••",
+    };
+    const image = {
+      ...configuration("image"),
+      base_url: "https://i***e.p*****e.com/•••",
+    };
+    snapshot.roles = [
+      {
+        ...emptySlot("text"),
+        active: text,
+        draft: text,
+        tests: [
+          {
+            ...testMetadata("text"),
+            test_id: "text-passed",
+            configuration_id: "text-saved",
+            state: "passed",
+            checks: [
+              { name: "conversation", state: "passed" },
+              { name: "tool_calling", state: "passed" },
+            ],
+            provider_calls: 2,
+            preview_ids: [],
+            error: null,
+          },
+        ],
+      },
+      {
+        ...emptySlot("vision"),
+        active: vision,
+        draft: vision,
+        tests: [
+          {
+            ...testMetadata("vision"),
+            test_id: "vision-failed",
+            configuration_id: "vision-saved",
+            state: "failed",
+            checks: [{ name: "image_input", state: "not_tested" }],
+            provider_calls: 1,
+            preview_ids: [],
+            error: { code: "provider_error", message: "连接检查未通过" },
+          },
+        ],
+      },
+      {
+        ...emptySlot("image"),
+        active: image,
+        draft: image,
+        tests: [
+          {
+            ...testMetadata("image"),
+            test_id: "image-unknown",
+            configuration_id: "image-saved",
+            state: "unknown",
+            checks: [{ name: "image_generate", state: "not_tested" }],
+            provider_calls: 1,
+            preview_ids: [],
+            can_retry_preview: true,
+            error: { code: "download_failed", message: "图片读取失败" },
+          },
+        ],
+      },
+    ];
+    const staleDraft = JSON.stringify({
+      text: {
+        ...formFor(text),
+        key: undefined,
+        modelName: "stale-admin-model",
+        dirty: true,
+      },
+      vision: { ...formFor(vision), key: undefined },
+      image: { ...formFor(image), key: undefined },
+    });
+    const stalePending = JSON.stringify({
+      command_id: "stale-admin-command",
+      path: "/admin/models/text/drafts",
+    });
+    localStorage.setItem("canvas:model-settings", staleDraft);
+    localStorage.setItem("canvas:model-settings:pending", stalePending);
+
+    const view = mount("/admin/models", ["/admin/models"], true);
+    const notice = await screen.findByText(
+      /当前账号对模型设置仅拥有只读权限/,
+    );
+    expect(notice.textContent).toMatch(/服务地址.*(?:脱敏|遮罩)/);
+    expect((screen.getByLabelText("文本模型服务地址") as HTMLInputElement).value).toBe(
+      "https://t***t.p*****e.com/•••",
+    );
+    expect((screen.getByLabelText("文本模型模型名称") as HTMLInputElement).value).toBe(
+      "text-model",
+    );
+    expect(screen.queryByText("提交结果待确认")).toBeNull();
+    expect(screen.queryByRole("button", { name: "核验原请求" })).toBeNull();
+    expect(screen.getByRole("region", { name: "文本模型" })).toBeTruthy();
+    expect(screen.getByRole("region", { name: "视觉模型" })).toBeTruthy();
+    expect(screen.getByRole("region", { name: "图片模型" })).toBeTruthy();
+    expect(screen.getAllByText("通过").length).toBeGreaterThan(0);
+    expect(screen.getAllByText("未通过").length).toBeGreaterThan(0);
+
+    const main = screen.getByRole("main");
+    const fields = Array.from(main.querySelectorAll("input, select, textarea"));
+    expect(fields.length).toBeGreaterThan(0);
+    expect(
+      fields.every(
+        (field) =>
+          field.matches(":disabled") || (field as HTMLInputElement).readOnly,
+      ),
+    ).toBe(true);
+
+    for (const summary of screen.getAllByText("更多参数")) fireEvent.click(summary);
+    for (const name of [
+      "测试对话",
+      "测试看图",
+      "试生成",
+      "试编辑",
+      "停用文本模型",
+      "停用视觉模型",
+      "停用图片模型",
+      "保存并启用",
+      "重新读取图片",
+      "重试获取预览",
+      "替换",
+      "删除",
+    ]) {
+      const controls = screen.queryAllByRole("button", { name });
+      expect(
+        controls.every((control) => (control as HTMLButtonElement).disabled),
+      ).toBe(true);
+    }
+    expect(postCalls("/text/tests")).toHaveLength(0);
+    expect(postCalls("/model-activations")).toHaveLength(0);
+    expect(
+      fetchMock.mock.calls.some(([url]) =>
+        url.endsWith("/model-commands/stale-admin-command"),
+      ),
+    ).toBe(false);
+    expect(
+      fetchMock.mock.calls.filter(([, options]) => options?.method === "POST"),
+    ).toHaveLength(0);
+    expect(localStorage.getItem("canvas:model-settings")).toBe(staleDraft);
+    expect(localStorage.getItem("canvas:model-settings:pending")).toBe(
+      stalePending,
+    );
+
+    expect(screen.queryByRole("button", { name: "返回" })).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "返回首页" }));
+    await waitFor(() => expect(view.router.state.location.pathname).toBe("/"));
+    expect(screen.queryByRole("dialog", { name: "保存模型设置？" })).toBeNull();
   });
 });
 

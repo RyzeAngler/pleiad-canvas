@@ -6,14 +6,20 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse, Response
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 
+from canvas.api.auth import AuthService, expected_origin
 from canvas.api.middleware import BodyLimit
 from canvas.domain.errors import CanvasError
 
 
-def install_security(app: FastAPI, token: str) -> None:
-    """Install the shared error envelope and same-origin request protection."""
+def install_security(
+    app: FastAPI,
+    token: str,
+    auth: AuthService,
+    allowed_hosts: list[str],
+) -> None:
+    """Install the shared error envelope, same-origin CSRF protection, and role-based auth."""
     app.add_middleware(BodyLimit)
-    app.add_middleware(TrustedHostMiddleware, allowed_hosts=["localhost", "127.0.0.1", "[::1]", "testserver"])
+    app.add_middleware(TrustedHostMiddleware, allowed_hosts=allowed_hosts)
 
     @app.exception_handler(CanvasError)
     async def product_error(request: Request, error: CanvasError) -> JSONResponse:
@@ -47,11 +53,11 @@ def install_security(app: FastAPI, token: str) -> None:
 
     @app.middleware("http")
     async def protect(request: Request, call_next: Callable[[Request], Awaitable[Response]]) -> Response:
-        """Validate same-origin writes and require a host-generated CSRF token."""
+        """Validate same-origin writes, CSRF tokens, session cookies, and role permissions."""
         request.state.request_id = secrets.token_hex(8)
         if request.method not in {"GET", "HEAD", "OPTIONS"}:
             origin = request.headers.get("origin")
-            expected = str(request.base_url).rstrip("/")
+            expected = expected_origin(request)
             if origin is not None and origin != expected:
                 return await product_error(
                     request, CanvasError(403, "forbidden_origin", "Use the same-origin app.")
@@ -60,6 +66,21 @@ def install_security(app: FastAPI, token: str) -> None:
                 return await product_error(
                     request, CanvasError(403, "forbidden_origin", "Refresh the local app session.")
                 )
+
+        user = auth.user_for_request(request)
+        request.state.user = user
+        path = request.url.path
+        if auth.enabled and path.startswith("/api/") and not auth.is_public_api(path, request.method):
+            if user is None:
+                return await product_error(request, CanvasError(401, "unauthenticated", "请先登录工作台。"))
+            if user.role == "guest" and not auth.is_guest_allowed(path, request.method):
+                message = (
+                    "当前账号对模型设置仅拥有只读权限。"
+                    if auth.is_model_settings_path(path)
+                    else "当前账号无权执行该操作。"
+                )
+                return await product_error(request, CanvasError(403, "forbidden_role", message))
+
         response = await call_next(request)
         response.headers["X-Content-Type-Options"] = "nosniff"
         response.headers["Cache-Control"] = "no-store"

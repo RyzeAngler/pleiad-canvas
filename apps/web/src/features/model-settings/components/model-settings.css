@@ -32,9 +32,12 @@
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 20px;
   padding-bottom: 34px;
-  align-items: start;
+  align-items: stretch;
 }
 .model-card {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
   min-width: 0;
   padding: 22px;
   border: 1px solid var(--line);
@@ -80,6 +83,12 @@
 .model-badge.is-active {
   background: var(--success-soft);
   color: var(--success);
+}
+.model-badge.is-draft {
+  background: var(--surface-soft);
+  color: var(--ink-secondary);
+  border: 1px solid var(--line);
+  padding-block: 1px;
 }
 .model-active-name {
   font-size: 12px;
@@ -171,7 +180,7 @@
   color: var(--muted);
   font-size: 11px;
   overflow-wrap: anywhere;
-  min-height: 16px;
+  min-height: 36px;
   margin-top: -6px;
   font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
 }
@@ -198,6 +207,7 @@
   display: flex;
   gap: 14px;
   margin-top: 16px;
+  margin-bottom: 18px;
   min-height: 92px;
 }
 .model-results ul {
@@ -246,7 +256,7 @@
 }
 .model-options {
   border-top: 1px solid var(--line);
-  margin-top: 18px;
+  margin-top: auto;
   padding-top: 14px;
 }
 .model-options summary {
@@ -326,6 +336,16 @@
 }
 .model-callout button {
   margin-left: auto;
+}
+.model-readonly-banner {
+  color: var(--ink-secondary);
+  background: var(--surface-soft);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 11px 14px;
+  margin-bottom: 20px;
+  font-size: 13px;
+  line-height: 1.6;
 }
 .model-warning,
 .model-field-error {

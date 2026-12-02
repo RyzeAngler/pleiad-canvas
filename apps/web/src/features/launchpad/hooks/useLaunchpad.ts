@@ -7,6 +7,8 @@ import { countConfiguredSettings, cycleAssetRole, restoreLaunchpad, validateAsse
 import { LAUNCH_RECIPES, type LaunchRecipe } from "../model/recipes";
 import { deriveProjectTitle } from "../../projects/model/catalog";
 
+const ignoreCreditRefresh = async () => undefined;
+
 function restore() {
   const saved = restoreLaunchpad();
   let operation: LaunchOperation | null = null;
@@ -46,7 +48,11 @@ function restore() {
   return { ...saved, operation, blocked };
 }
 
-export function useLaunchpad(onProjectChange: () => Promise<void>) {
+export function useLaunchpad(
+  onProjectChange: () => Promise<void>,
+  creditsExhausted = false,
+  onCreditsChanged: () => Promise<void> = ignoreCreditRefresh,
+) {
   const navigate = useNavigate();
   const [initial] = useState(restore);
   const [state, setState] = useState(initial.state);
@@ -110,6 +116,7 @@ export function useLaunchpad(onProjectChange: () => Promise<void>) {
   }
 
   async function launch({ sendInitialMessage }: { sendInitialMessage: boolean }) {
+    if (sendInitialMessage && creditsExhausted) return;
     if (initial.blocked) { setError("原请求身份无法恢复，请先在项目列表核对，不能安全创建新项目"); return; }
     if (submitting.current || (sendInitialMessage && !state.text.trim() && !assets.length && !operation.current)) return;
     if (!sendInitialMessage && !operation.current && !state.projectName.trim() && !assets.length && !countConfiguredSettings(state)) return;
@@ -123,6 +130,7 @@ export function useLaunchpad(onProjectChange: () => Promise<void>) {
         catch { setWarning("请求身份仅保留在当前页面，请勿刷新或关闭页面"); }
       });
       await onProjectChange();
+      await onCreditsChanged();
       try {
         for (const key of ["canvas:home", "canvas:home-create", "canvas:create-project", draftKey(target, "pending")]) localStorage.removeItem(key);
       } catch { setWarning("项目已完成，本地草稿清理失败，请在项目列表核对"); }
