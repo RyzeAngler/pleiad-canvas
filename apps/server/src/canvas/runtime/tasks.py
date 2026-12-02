@@ -3,6 +3,7 @@ from collections.abc import Callable
 from pleiad.orchestration.collaboration.backends.sqlite import SqliteCollaborationStore
 from pleiad.orchestration.collaboration.endpoint import MemberEndpoint
 from pleiad.orchestration.collaboration.state import CollaborationState, WorkRecord
+from pleiad.orchestration.collaboration.store import CollaborationStore
 from pleiad.sessions.session import Session
 from pleiad.sessions.store import SessionStore
 
@@ -21,12 +22,18 @@ class TaskRecords:
         database: Database,
         sessions: SessionStore,
         endpoint: Callable[[str], MemberEndpoint | None] | None = None,
+        *,
+        collaborations: CollaborationStore | None = None,
     ) -> None:
         """Bind separate product, Session, and collaboration stores."""
         self.database = database
         self.sessions = sessions
         self.endpoint = endpoint
-        self.collaborations = SqliteCollaborationStore(database.path.parent / "collaboration.sqlite3")
+        self.collaborations = (
+            SqliteCollaborationStore(database.workspace / "collaboration.sqlite3")
+            if collaborations is None
+            else collaborations
+        )
 
     def create(self, task: AgentTask) -> None:
         """Idempotently register product work before SDK execution can start."""
@@ -137,15 +144,13 @@ class TaskRecords:
 
     async def detail(self, project_id: str, task_id: str) -> TaskDetail:
         """Authorize one task and read its durable controls and input consumption."""
-        self.task(project_id, task_id)
+        await self.database.read_async(self.task, project_id, task_id)
         return (await self.details(project_id, {task_id}))[0]
 
-    async def details(self, project_id: str, task_ids: set[str]) -> list[TaskDetail]:
-        """Batch a stream's task projections from one collaboration state and control read."""
-        if not task_ids:
-            return []
-        state = await self.collaborations.read(project_id)
-        endpoint = None if self.endpoint is None else self.endpoint(project_id)
+    def _detail_records(
+        self, project_id: str, task_ids: set[str]
+    ) -> tuple[list[AgentTask], list[TaskControlRecord]]:
+        """Read task and control records in one product snapshot."""
         with self.database.connect() as connection:
             tasks = [
                 task
@@ -153,6 +158,15 @@ class TaskRecords:
                 if task.task_id in task_ids
             ]
             controls = self.database.records(connection, project_id, "task_control", TaskControlRecord)
+            return tasks, controls
+
+    async def details(self, project_id: str, task_ids: set[str]) -> list[TaskDetail]:
+        """Batch a stream's task projections from one collaboration state and control read."""
+        if not task_ids:
+            return []
+        state = await self.collaborations.read(project_id)
+        tasks, controls = await self.database.read_async(self._detail_records, project_id, task_ids)
+        endpoint = None if self.endpoint is None else self.endpoint(project_id)
         by_task: dict[str, list[TaskControlRecord]] = {}
         for control in controls:
             if control.task_id in task_ids and control.command.action == "followup":

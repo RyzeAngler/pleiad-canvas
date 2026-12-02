@@ -1,7 +1,6 @@
 import asyncio
 import hashlib
 import json
-import sqlite3
 from typing import cast
 
 from pleiad.contracts import JsonObject
@@ -29,6 +28,7 @@ from canvas.domain.executions import Execution
 from canvas.domain.images import ImageOperation, ImagePlan, PlannedImage
 from canvas.domain.model_settings import ModelConfiguration
 from canvas.domain.tasks import AgentTask
+from canvas.infrastructure.persistence.connection import Connection
 
 
 class ImageOperations:
@@ -584,7 +584,7 @@ class ImageOperations:
             + f"内容与风格要求：{request.prompt}"
         )
 
-    def operation_result(self, connection: sqlite3.Connection, saved: ImageOperation) -> JsonObject:
+    def operation_result(self, connection: Connection, saved: ImageOperation) -> JsonObject:
         """Distinguish safe download recovery from unknown provider acceptance."""
         versions = [
             self.projects.version(connection, saved.project_id, key) for key in saved.asset_version_ids

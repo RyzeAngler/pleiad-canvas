@@ -4,7 +4,6 @@ import hmac
 import json
 import logging
 import re
-import sqlite3
 from collections.abc import Callable
 from typing import cast
 
@@ -28,8 +27,9 @@ from canvas.domain.errors import CanvasError
 from canvas.domain.model_settings import REQUIRED_CHECKS, CheckName, ModelConfiguration, ModelRole
 from canvas.infrastructure.content.store import ContentStore
 from canvas.infrastructure.credentials.keychain import Credentials, default_credentials
+from canvas.infrastructure.persistence.connection import Connection
 from canvas.infrastructure.persistence.database import Database
-from canvas.infrastructure.persistence.model_settings import ModelSettingsRepository
+from canvas.infrastructure.persistence.model_settings import ModelRoleState, ModelSettingsRepository
 from canvas.infrastructure.providers.probes import ModelProbe, OpenAIProbe
 
 LOGGER = logging.getLogger(__name__)
@@ -49,7 +49,7 @@ class ModelManagement:
         self.database = database
         self.repository = ModelSettingsRepository()
         self.content = content
-        self.credentials = default_credentials(database.path.parent) if credentials is None else credentials
+        self.credentials = default_credentials(database.workspace) if credentials is None else credentials
         self.probe = OpenAIProbe(content) if probe is None else probe
         self.wake = asyncio.Event()
         self.stopping = asyncio.Event()
@@ -57,7 +57,7 @@ class ModelManagement:
         self.slots = asyncio.Semaphore(2)
 
     def initialize(self) -> None:
-        """Install additive tables and mark interrupted external tests as unknown."""
+        """Seed role settings and mark interrupted external tests as unknown."""
         with self.database.connect(write=True) as connection:
             self.repository.initialize(connection)
             self.migrate_vision(connection)
@@ -71,7 +71,7 @@ class ModelManagement:
                     self.repository.advance(connection)
         self.wake.set()
 
-    def migrate_vision(self, connection: sqlite3.Connection) -> None:
+    def migrate_vision(self, connection: Connection) -> None:
         """Reuse an exactly verified legacy vision capability as an independent role."""
         target = self.repository.get_role(connection, "vision")
         source = self.repository.get_role(connection, "text")
@@ -151,7 +151,7 @@ class ModelManagement:
                 else self.repository.get_configuration(connection, row["active"])
             )
 
-    def binding(self, connection: sqlite3.Connection, role: ModelRole) -> tuple[str, str] | None:
+    def binding(self, connection: Connection, role: ModelRole) -> tuple[str, str] | None:
         """Freeze a role's active identity and fingerprint in the acceptance transaction."""
         row = self.repository.get_role(connection, role)
         if row["active"] is None:
@@ -169,7 +169,7 @@ class ModelManagement:
             raise CanvasError(409, "credential_missing", "请填写 API Key。")
         return self.credentials.get(configuration.credential_version_id)
 
-    def check_revision(self, row: sqlite3.Row, expected: int) -> None:
+    def check_revision(self, row: ModelRoleState, expected: int) -> None:
         """Reject a stale role mutation before it can affect any configuration."""
         if row["revision"] != expected:
             raise CanvasError(
@@ -179,7 +179,7 @@ class ModelManagement:
                 {"revision": row["revision"]},
             )
 
-    def projection(self, connection: sqlite3.Connection, role: ModelRole) -> ModelRoleSnapshot:
+    def projection(self, connection: Connection, role: ModelRole) -> ModelRoleSnapshot:
         """Return one role's draft, active binding and tests from the same snapshot."""
         row = self.repository.get_role(connection, role)
         tests = self.repository.tests(connection, role, limit=20)
@@ -213,7 +213,7 @@ class ModelManagement:
         command_id: str,
         scope: str,
         payload: JsonMap,
-        mutation: Callable[[sqlite3.Connection], JsonMap],
+        mutation: Callable[[Connection], JsonMap],
     ) -> ModelReceipt:
         """Commit a management mutation with an HMAC-only command digest.
 
@@ -268,7 +268,7 @@ class ModelManagement:
         if command.credential_change.api_key is not None:
             payload["credential_change"]["api_key"] = command.credential_change.api_key.get_secret_value()
 
-        def mutation(connection: sqlite3.Connection) -> JsonMap:
+        def mutation(connection: Connection) -> JsonMap:
             """Install one immutable draft while holding the role's write transaction."""
             row = self.repository.get_role(connection, role)
             self.check_revision(row, command.expected_revision)
@@ -339,7 +339,7 @@ class ModelManagement:
         if needed > command.max_provider_calls:
             raise CanvasError(422, "test_call_limit", "本次测试的调用次数上限不足。")
 
-        def mutation(connection: sqlite3.Connection) -> JsonMap:
+        def mutation(connection: Connection) -> JsonMap:
             """Create queued test work without performing a network side effect."""
             configuration = self.repository.get_configuration(connection, command.configuration_id)
             if (
@@ -400,7 +400,7 @@ class ModelManagement:
     def activate(self, command: ActivateModels) -> ModelReceipt:
         """Validate all exact test evidence and atomically switch the target roles."""
 
-        def mutation(connection: sqlite3.Connection) -> JsonMap:
+        def mutation(connection: Connection) -> JsonMap:
             """Check every target before changing any role's active pointer."""
             for target in command.roles:
                 row = self.repository.get_role(connection, target.role)
@@ -448,7 +448,7 @@ class ModelManagement:
     def deactivate(self, role: ModelRole, command: DeactivateModel) -> ModelReceipt:
         """Stop new admissions through a role and preserve immutable historical versions."""
 
-        def mutation(connection: sqlite3.Connection) -> JsonMap:
+        def mutation(connection: Connection) -> JsonMap:
             """Clear only the active role pointer under its revision check."""
             self.check_revision(self.repository.get_role(connection, role), command.expected_revision)
             self.repository.set_active(connection, role, None)
@@ -500,7 +500,7 @@ class ModelManagement:
     def retry_preview(self, test_id: str, command: Command) -> ModelReceipt:
         """Queue only rereading an original provider result without another paid submission."""
 
-        def mutation(connection: sqlite3.Connection) -> JsonMap:
+        def mutation(connection: Connection) -> JsonMap:
             """Verify that every requested image already has an accepted result source."""
             value = self.repository.get_test(connection, test_id)
             if not self.public_test(value).can_retry_preview:
@@ -615,6 +615,11 @@ class ModelManagement:
                     },
                 )
 
+    def _pending_tests(self) -> list[str]:
+        """Read queued model tests in a single transaction."""
+        with self.database.connect() as connection:
+            return self.repository.pending_tests(connection)
+
     async def run_tests(self) -> None:
         """Own every queued test task until explicit service shutdown."""
         async with asyncio.TaskGroup() as group:
@@ -623,8 +628,9 @@ class ModelManagement:
                 self.wake.clear()
                 if self.stopping.is_set():
                     break
-                with self.database.connect() as connection:
-                    test_ids = self.repository.pending_tests(connection)
+                test_ids = await self.database.read_async(self._pending_tests)
+                if self.stopping.is_set():
+                    break
                 self.jobs = {test_id: task for test_id, task in self.jobs.items() if not task.done()}
                 for test_id in test_ids:
                     if test_id not in self.jobs:

@@ -280,9 +280,6 @@ export function LandingPage({
             <span className="landing-footer-sep">·</span>
             <span>多 Agent 电商视觉创作工作台</span>
           </div>
-          <span className="landing-footer-meta">
-            Built on Pleiad SDK · Ready for Tencent CloudBase
-          </span>
         </div>
       </footer>
 

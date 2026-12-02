@@ -1,21 +1,21 @@
 """Write surface state and product events together in the caller's transaction."""
 
-import sqlite3
 from typing import Literal
 
 from canvas.domain.a2ui import A2UISurface
 from canvas.domain.common import JsonMap
+from canvas.infrastructure.persistence.connection import Connection
 from canvas.infrastructure.persistence.database import Database
 
 
 def surface_for_execution(
-    database: Database, connection: sqlite3.Connection, project_id: str, execution_id: str
+    database: Database, connection: Connection, project_id: str, execution_id: str
 ) -> A2UISurface | None:
     """Load the stable surface owned by one source execution."""
     return database.find(connection, f"surface_{execution_id}", A2UISurface, project_id)
 
 
-def store_surface(database: Database, connection: sqlite3.Connection, surface: A2UISurface) -> None:
+def store_surface(database: Database, connection: Connection, surface: A2UISurface) -> None:
     """Store a surface revision and announce its durable event cursor."""
     database.put(connection, "a2ui_surface", surface.surface_id, surface)
     database.emit(
@@ -30,7 +30,7 @@ def store_surface(database: Database, connection: sqlite3.Connection, surface: A
 
 def close_surface(
     database: Database,
-    connection: sqlite3.Connection,
+    connection: Connection,
     surface: A2UISurface,
     *,
     state: Literal["submitted", "dismissed", "superseded"],
@@ -53,7 +53,7 @@ def close_surface(
     return updated
 
 
-def supersede_open_surfaces(database: Database, connection: sqlite3.Connection, project_id: str) -> None:
+def supersede_open_surfaces(database: Database, connection: Connection, project_id: str) -> None:
     """Make all unanswered cards read-only when the user sends a fresh message."""
     for surface in database.records(connection, project_id, "a2ui_surface", A2UISurface):
         if surface.state == "open":

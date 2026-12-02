@@ -17,16 +17,26 @@
 
 ## 2. 模型积分与持久化
 
-积分账本保存在 `CANVAS_DATA_DIR` 下的 SQLite 数据库中，因此 CloudBase 必须将持久化存储卷挂载到 `/app/data`。重新部署或重启容器不会重置访客已经使用的额度。
+积分账本随项目保存在所选的数据库中。默认 SQLite 数据库位于 `CANVAS_DATA_DIR` 下，需要持久化的本地磁盘或块存储，并支持 SQLite WAL 所需的文件锁与共享内存。CloudBase COS/CFS 挂载不适合承载运行中的 SQLite 数据库。使用相同数据库重新部署或重启后，访客已使用的额度会保留。
 
 - `CANVAS_GUEST_CREDITS`：访客账号总额度，默认 `100`。
 - `CANVAS_CREDIT_COST_TURN`：每次新对话或补充说明扣除的积分，默认 `10`。
 - `CANVAS_CREDIT_COST_IMAGE`：每张生成或编辑图片扣除的积分，默认 `20`。
 - 三项配置均为非负整数；管理员不受额度限制。
-- 对话扣费与执行记录写入同一个 SQLite 事务，重复 `command_id` 不会重复扣费。
+- 对话扣费与执行记录写入同一个数据库事务，重复 `command_id` 不会重复扣费。
 - 新对话与补充说明的 HTTP 入口会在余额不足时返回 `402 insufficient_credits`。
 - 图片计划与受理工具会返回 `status: limited` 和 `code: insufficient_credits`，并且不会发起外部图片模型请求。
 - 额度不足只阻止新的模型创作，项目浏览、图文编辑与 ZIP 导出仍然可用。
+
+### 可选 PostgreSQL
+
+配置 `CANVAS_DATABASE_BACKEND=postgresql` 后，项目、模型配置、积分、事件、会话及协作日志写入 PostgreSQL。`CANVAS_DATABASE_URL` 使用标准 PostgreSQL 连接字符串，需指定数据库名。连接超时默认 5 秒，可通过连接字符串中的 `connect_timeout` 或服务端环境变量 `PGCONNECT_TIMEOUT` 设置。`CANVAS_DATABASE_SCHEMA` 默认是 `pleiad_canvas`，支持小写字母、数字和下划线，须以小写字母或下划线开头，最长 63 个字符，并避开 `pg_` 前缀。应用启动时创建所需表，请预先提供目标 schema 的建表权限，或提供创建 schema 的权限。
+
+CloudBase 共享型 PostgreSQL 通过平台 SDK 或网关访问。此模式需要从云托管服务网络访问支持 PostgreSQL 协议直连或会话级连接池的实例，连接字符串通过服务端环境变量注入。凭据使用专用服务账号，通过私网连接，并按数据库提供方要求配置 TLS。启用登录时，必须配置稳定的 `CANVAS_SESSION_SECRET`。使用文件密钥库时，部署环境应持续提供用于现有凭据的同一个 `CANVAS_CREDENTIAL_SECRET`。
+
+素材、导出文件及加密模型凭据仍保存在 `CANVAS_DATA_DIR` 挂载卷。切换到新的 PostgreSQL schema 会从空库启动，已有 SQLite 文件保留在原路径。
+
+每个工作目录和 PostgreSQL schema 同时只能由一个 Canvas 进程运行。部署设置为单实例、单 worker。发布或故障恢复时，部署方需要确认旧实例已停止，再启动替代实例。启动时已有进程持锁会报错。运行中检测到失锁后，后台调度会停止，API 与健康检查返回 `503`，直到应用重启。
 
 ## 3. Linux 容器兼容说明
 
@@ -43,8 +53,9 @@
    - **监听端口**：`8000`
    - **健康检查路径**：`/api/v1/health`
    - **实例规格**：建议至少 `1 核 2 GB`
-   - **最小实例数**：建议 `1`，减少冷启动并保持单实例 SQLite 写入边界清晰
-3. 挂载持久化存储卷到 `/app/data`，不要把积分账本或项目数据库放在容器临时层。
+   - **最大实例数**：设为 `1`，让一个实例持有工作区与调度权
+   - **最小实例数**：按需预览设为 `0`。设为 `1` 可让服务常驻并减少冷启动，会产生持续运行费用
+3. 将持久化工作目录挂载到 `/app/data`。运行 SQLite 模式时需使用支持 WAL 的本地磁盘或块存储。使用 PostgreSQL 模式时，此目录保存素材、导出文件与加密模型凭据，需要支持文件锁和原子重命名。
 4. 参照 [`.env.cloudbase.example`](../.env.cloudbase.example) 设置环境变量：
    - `CANVAS_AUTH_ENABLED=true`
    - `CANVAS_ADMIN_USERNAME` / `CANVAS_ADMIN_PASSWORD` / `CANVAS_ADMIN_NAME`

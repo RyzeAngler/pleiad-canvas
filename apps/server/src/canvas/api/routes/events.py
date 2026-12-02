@@ -2,7 +2,7 @@
 
 import asyncio
 import time
-from collections.abc import AsyncIterator
+from collections.abc import AsyncIterator, Callable
 from typing import Annotated
 
 from fastapi import APIRouter, Header, Query, Request
@@ -20,7 +20,9 @@ from canvas.streaming.projects import ProjectStream, frame
 HEADERS = {"Cache-Control": "no-cache", "X-Accel-Buffering": "no"}
 
 
-def event_router(projects: Projects, management: ModelManagement) -> APIRouter:
+def event_router(
+    projects: Projects, management: ModelManagement, *, ready: Callable[[], bool] | None = None
+) -> APIRouter:
     """Bind read-only project and model configuration streams."""
     router = APIRouter(prefix="/api/v1", tags=["events"])
 
@@ -63,7 +65,7 @@ def event_router(projects: Projects, management: ModelManagement) -> APIRouter:
         after_sequence: Annotated[int, Query(ge=0)] = 0,
         last_event_id: Annotated[str | None, Header()] = None,
     ) -> StreamingResponse:
-        projects.ensure_exists(project_id)
+        await projects.database.read_async(projects.ensure_exists, project_id)
         coordinator = request.app.state.owner.coordinator
 
         async def stream() -> AsyncIterator[str]:
@@ -78,9 +80,11 @@ def event_router(projects: Projects, management: ModelManagement) -> APIRouter:
                 )
                 heartbeat = time.monotonic()
                 yield "retry: 1000\n\n"
-                while not await request.is_disconnected():
+                while (ready is None or ready()) and not await request.is_disconnected():
                     revision = coordinator.updates.revision(project_id)
                     async for event in observer.collect():
+                        if ready is not None and not ready():
+                            return
                         yield event
                     if time.monotonic() - heartbeat >= 15:
                         yield ": keep-alive\n\n"
@@ -111,8 +115,10 @@ def event_router(projects: Projects, management: ModelManagement) -> APIRouter:
                 return
             heartbeat = time.monotonic()
             yield "retry: 1000\n\n"
-            while not await request.is_disconnected():
-                snapshot = management.snapshot()
+            while (ready is None or ready()) and not await request.is_disconnected():
+                snapshot = await management.database.read_async(management.snapshot)
+                if ready is not None and not ready():
+                    return
                 if is_guest_request(request):
                     snapshot = mask_model_snapshot(snapshot)
                 sequence = snapshot.configuration_sequence

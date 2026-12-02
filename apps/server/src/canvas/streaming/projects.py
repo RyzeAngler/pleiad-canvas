@@ -98,19 +98,26 @@ class ProjectStream:
             }
         )
 
+    def _sources(self, project_id: str) -> tuple[Project, list[Execution], list[AgentTask]]:
+        """Read the latest product source records from the same snapshot."""
+        with self.database.connect() as connection:
+            project = self.database.get(connection, project_id, Project)
+            executions = self.database.records(connection, project_id, "execution", Execution)
+            tasks = self.database.records(connection, project_id, "agent_task", AgentTask)
+            return project, executions, tasks
+
     async def collect(self) -> AsyncIterator[str]:
         """Replay each source independently; commit its cursor only with its emitted frame."""
-        product_events = self.database.events(self.cursor.product, self.cursor.project_id, limit=1000)
+        product_events = await self.database.read_async(
+            self.database.events, self.cursor.product, self.cursor.project_id, limit=1000
+        )
         if product_events is None:
             raise InvalidCursor("Product history window expired")
         for event in product_events:
-            payload = self.product_event(event)
+            payload = await self.database.read_async(self.product_event, event)
             self.cursor.product = event.sequence
             yield frame("product.changed", payload.model_dump(mode="json"), self.cursor.encode())
-        with self.database.connect() as connection:
-            project = self.database.get(connection, self.cursor.project_id, Project)
-            executions = self.database.records(connection, project.project_id, "execution", Execution)
-            tasks = self.database.records(connection, project.project_id, "agent_task", AgentTask)
+        project, executions, tasks = await self.database.read_async(self._sources, self.cursor.project_id)
         # Product history retains final outputs. Only recent or active SDK sources need
         # token replay; a fresh snapshot must always recover a bounded reconnect cursor.
         recent_roots = {execution.execution_id for execution in executions[-ROOT_HISTORY:]}

@@ -3,12 +3,12 @@
 from __future__ import annotations
 
 import os
-import sqlite3
 from typing import TYPE_CHECKING
 
 from canvas.contracts.http.auth import CreditSummary
-from canvas.domain.common import now
 from canvas.domain.errors import CanvasError
+from canvas.infrastructure.persistence.connection import Connection
+from canvas.infrastructure.persistence.credits import CreditLedger
 from canvas.infrastructure.persistence.database import Database
 
 if TYPE_CHECKING:
@@ -41,7 +41,7 @@ class CreditService:
         """Bind credit policy to the workspace database.
 
         Args:
-            database: Workspace-owned SQLite database.
+            database: Workspace-owned product database.
             guest_credits: Total budget assigned to each guest username.
             cost_turn: Credits charged for one accepted conversation turn.
             cost_image: Credits charged for one admitted generated or edited image.
@@ -52,6 +52,7 @@ class CreditService:
         if min(guest_credits, cost_turn, cost_image) < 0:
             raise ValueError("Credit configuration values must be non-negative")
         self.database = database
+        self.ledger = CreditLedger()
         self.guest_credits = guest_credits
         self.cost_turn = cost_turn
         self.cost_image = cost_image
@@ -79,7 +80,7 @@ class CreditService:
 
     def charge_in_tx(
         self,
-        connection: sqlite3.Connection,
+        connection: Connection,
         *,
         username: str,
         unlimited: bool,
@@ -92,7 +93,7 @@ class CreditService:
         """Atomically admit one idempotent charge in the caller's write transaction.
 
         Args:
-            connection: Active caller-owned SQLite write transaction.
+            connection: Active caller-owned product write transaction.
             username: Account receiving the charge.
             unlimited: Whether the account bypasses all credit charges.
             entry_id: Stable operation identity used for idempotency.
@@ -112,10 +113,7 @@ class CreditService:
         current = self._summary_in_tx(connection, username=username, unlimited=False)
         if cost <= 0:
             return current
-        existing = connection.execute(
-            "SELECT 1 FROM account_credit_ledger WHERE entry_id=?", (entry_id,)
-        ).fetchone()
-        if existing is not None:
+        if self.ledger.contains(connection, entry_id):
             return current
         remaining = current.remaining
         if remaining is None:
@@ -128,17 +126,20 @@ class CreditService:
                 "你仍可浏览项目、编辑图文并导出 ZIP。",
                 {"remaining": remaining, "required": cost},
             )
-        connection.execute(
-            "INSERT INTO account_credit_ledger "
-            "(entry_id,username,delta,reason,project_id,execution_id,created_at) "
-            "VALUES (?,?,?,?,?,?,?)",
-            (entry_id, username, -cost, reason, project_id, execution_id, now()),
+        self.ledger.add(
+            connection,
+            entry_id=entry_id,
+            username=username,
+            delta=-cost,
+            reason=reason,
+            project_id=project_id,
+            execution_id=execution_id,
         )
         return self._summary_in_tx(connection, username=username, unlimited=False)
 
     def _summary_in_tx(
         self,
-        connection: sqlite3.Connection,
+        connection: Connection,
         *,
         username: str,
         unlimited: bool,
@@ -146,11 +147,7 @@ class CreditService:
         """Read a summary without opening a nested transaction."""
         if unlimited:
             return self._unlimited_summary()
-        row = connection.execute(
-            "SELECT COALESCE(SUM(-delta),0) FROM account_credit_ledger WHERE username=?",
-            (username,),
-        ).fetchone()
-        used = max(0, int(row[0]))
+        used = max(0, self.ledger.spent(connection, username))
         return CreditSummary(
             unlimited=False,
             total=self.guest_credits,

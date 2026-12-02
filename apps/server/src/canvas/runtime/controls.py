@@ -1,4 +1,3 @@
-import sqlite3
 from collections.abc import Awaitable, Callable
 
 from pleiad.orchestration.collaboration.contracts import InterruptRequest, MessageRequest
@@ -11,6 +10,7 @@ from canvas.contracts.http.responses import Receipt
 from canvas.domain.common import JsonMap
 from canvas.domain.errors import CanvasError
 from canvas.domain.projects import Project
+from canvas.infrastructure.persistence.connection import Connection
 from canvas.runtime.collaboration import ProjectCollaboration
 from canvas.runtime.tasks import TaskRecords
 
@@ -92,7 +92,7 @@ class TaskControls:
         await self.records.sync(project_id)
         result = accepted.model_dump(mode="json")
 
-        def save(connection: sqlite3.Connection) -> JsonMap:
+        def save(connection: Connection) -> JsonMap:
             self.database.put(connection, "task_control", key, intent.model_copy(update={"result": result}))
             self.database.emit(connection, project_id, "agent.control.updated", task_id, 1, {})
             return result

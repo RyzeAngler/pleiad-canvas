@@ -210,10 +210,14 @@ class AuthService:
         self._lock = threading.Lock()
 
     @classmethod
-    def from_env(cls, workspace: Path, credits: CreditService) -> "AuthService":
+    def from_env(
+        cls, workspace: Path, credits: CreditService, *, require_session_secret: bool = False
+    ) -> "AuthService":
         """Build the authentication policy from environment variables."""
         enabled_raw = os.environ.get("CANVAS_AUTH_ENABLED", "true").strip().lower()
         enabled = enabled_raw not in _FALSEY
+        if enabled and require_session_secret and not os.environ.get("CANVAS_SESSION_SECRET", "").strip():
+            raise ValueError("CANVAS_SESSION_SECRET is required when authentication uses PostgreSQL")
 
         admin_username = os.environ.get("CANVAS_ADMIN_USERNAME", "admin").strip() or "admin"
         admin_password_env = os.environ.get("CANVAS_ADMIN_PASSWORD")
@@ -383,6 +387,12 @@ class AuthService:
                 credits=self.credits.summary_for_account(username="local", unlimited=True),
             )
         return self.verify_token(request.cookies.get(SESSION_COOKIE))
+
+    async def resolve_user(self, request: Request) -> AuthUser | None:
+        """Resolve the request user without blocking the event loop on guest credits."""
+        if self.enabled and request.cookies.get(SESSION_COOKIE):
+            return await self.credits.database.read_async(self.user_for_request, request)
+        return self.user_for_request(request)
 
     @staticmethod
     def is_public_api(path: str, method: str) -> bool:

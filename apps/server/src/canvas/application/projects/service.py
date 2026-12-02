@@ -1,6 +1,5 @@
 import base64
 import binascii
-import sqlite3
 from collections.abc import Callable
 from typing import cast
 
@@ -28,10 +27,11 @@ from canvas.domain.executions import Execution
 from canvas.domain.projects import REFERENCE_FIELDS, ProductRevision, Project, ProjectSetup
 from canvas.domain.tasks import AgentTask
 from canvas.infrastructure.content.store import ContentStore, PreparedImage
+from canvas.infrastructure.persistence.connection import Connection
 from canvas.infrastructure.persistence.database import Database
 
-type ModelBinding = Callable[[sqlite3.Connection], tuple[str, str]]
-type OptionalModelBinding = Callable[[sqlite3.Connection], tuple[str, str] | None]
+type ModelBinding = Callable[[Connection], tuple[str, str]]
+type OptionalModelBinding = Callable[[Connection], tuple[str, str] | None]
 
 
 class Projects:
@@ -45,7 +45,7 @@ class Projects:
         self.content = content
         self.credits = credits
 
-    def project(self, connection: sqlite3.Connection, project_id: str, *, writable: bool = False) -> Project:
+    def project(self, connection: Connection, project_id: str, *, writable: bool = False) -> Project:
         """Load a workspace and reject writes to an archived project."""
         project = self.database.get(connection, project_id, Project)
         if writable and project.archived_at is not None:
@@ -64,7 +64,7 @@ class Projects:
                 },
             )
 
-    def version(self, connection: sqlite3.Connection, project_id: str, version_id: str) -> AssetVersion:
+    def version(self, connection: Connection, project_id: str, version_id: str) -> AssetVersion:
         """Validate exact image ownership before a read or cross-entity reference."""
         version = self.database.get(connection, version_id, AssetVersion)
         if version.project_id != project_id:
@@ -74,7 +74,7 @@ class Projects:
     def create(self, command: CreateProject) -> Receipt:
         """Create a project with one stable main Session identity."""
 
-        def mutate(connection: sqlite3.Connection) -> JsonMap:
+        def mutate(connection: Connection) -> JsonMap:
             project = Project(
                 project_id=identity("project"), title=command.title, main_session_id=identity("session")
             )
@@ -89,7 +89,7 @@ class Projects:
     def update(self, project_id: str, command: UpdateProject) -> Receipt:
         """Rename or archive a project, preserving all history."""
 
-        def mutate(connection: sqlite3.Connection) -> JsonMap:
+        def mutate(connection: Connection) -> JsonMap:
             project = self.project(connection, project_id)
             self.revision(project, command.expected_revision)
             executions = self.database.records(connection, project_id, "execution", Execution)
@@ -133,7 +133,7 @@ class Projects:
         if reference_kind != "general":
             payload["reference_kind"] = reference_kind
 
-        def mutate(connection: sqlite3.Connection) -> JsonMap:
+        def mutate(connection: Connection) -> JsonMap:
             self.project(connection, project_id, writable=True)
             asset_id = identity("asset")
             original = AssetVersion(
@@ -174,13 +174,13 @@ class Projects:
 
         return self.database.command(command_id, f"POST /projects/{project_id}/uploads", payload, mutate)
 
-    def setup(self, connection: sqlite3.Connection, project_id: str) -> ProjectSetup | None:
+    def setup(self, connection: Connection, project_id: str) -> ProjectSetup | None:
         """Read the current setup from the caller's project transaction."""
         return self.database.find(connection, f"setup_{project_id}", ProjectSetup, project_id)
 
     def reference_version(
         self,
-        connection: sqlite3.Connection,
+        connection: Connection,
         project_id: str,
         version_id: str,
         reference_kind: ReferenceSlot,
@@ -200,7 +200,7 @@ class Projects:
 
     def write_setup(
         self,
-        connection: sqlite3.Connection,
+        connection: Connection,
         project_id: str,
         changes: JsonMap,
         *,
@@ -261,7 +261,7 @@ class Projects:
             mode="json", exclude={"command_id", "expected_revision"}, exclude_unset=True
         )
 
-        def mutate(connection: sqlite3.Connection) -> JsonMap:
+        def mutate(connection: Connection) -> JsonMap:
             return self.write_setup(
                 connection,
                 project_id,
@@ -280,7 +280,7 @@ class Projects:
     def revise(self, project_id: str, command: ReviseProduct) -> Receipt:
         """Create an immutable sourced product revision under project CAS."""
 
-        def mutate(connection: sqlite3.Connection) -> JsonMap:
+        def mutate(connection: Connection) -> JsonMap:
             project = self.project(connection, project_id, writable=True)
             self.revision(project, command.expected_revision)
             for version_id in command.references:
@@ -334,7 +334,7 @@ class Projects:
         if (actor_username is None) != (actor_role is None):
             raise ValueError("Actor username and role must be provided together")
 
-        def mutate(connection: sqlite3.Connection) -> JsonMap:
+        def mutate(connection: Connection) -> JsonMap:
             self.project(connection, project_id, writable=True)
             supersede_open_surfaces(self.database, connection, project_id)
             return self.append_turn(
@@ -359,7 +359,7 @@ class Projects:
 
     def append_turn(
         self,
-        connection: sqlite3.Connection,
+        connection: Connection,
         project_id: str,
         command: SendMessage,
         *,
@@ -559,7 +559,7 @@ class Projects:
 
     def turn_images(
         self,
-        connection: sqlite3.Connection,
+        connection: Connection,
         project_id: str,
         setup: ProjectSetup | None,
         version_ids: list[str],

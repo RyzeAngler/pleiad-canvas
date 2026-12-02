@@ -1,6 +1,5 @@
 import hashlib
 import json
-import sqlite3
 from typing import cast
 
 from pleiad.contracts import JsonObject
@@ -17,6 +16,7 @@ from canvas.domain.errors import CanvasError
 from canvas.domain.executions import Execution
 from canvas.domain.tasks import AgentTask
 from canvas.infrastructure.imaging.composition import fit_layer, render_artwork
+from canvas.infrastructure.persistence.connection import Connection
 
 
 def current_brief(projects: Projects, project_id: str) -> SavedBrief | None:
@@ -122,7 +122,7 @@ class CreativeService:
             self.projects.database.put(connection, "creative_brief", key, saved)
         return saved.model_dump(mode="json")
 
-    def validate_person_source(self, connection: sqlite3.Connection, brief: CreativeBrief) -> None:
+    def validate_person_source(self, connection: Connection, brief: CreativeBrief) -> None:
         """Check a person decision against the confirmed snapshot or a real user quote."""
         snapshot = self.execution.input_snapshot
         intent = snapshot.get("creative_intent")

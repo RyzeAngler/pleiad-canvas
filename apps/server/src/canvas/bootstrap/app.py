@@ -28,7 +28,10 @@ def create_app(workspace: Path | None = None, coordinator: Coordinator | None = 
     """Compose the same-origin app with an owned workspace and optional test SDK binding."""
     services = Services.create(Settings.load(workspace), coordinator)
     token = secrets.token_urlsafe(32)
-    auth = AuthService.from_env(services.settings.workspace, services.credits)
+    postgres = services.settings.postgres is not None
+    auth = AuthService.from_env(
+        services.settings.workspace, services.credits, require_session_secret=postgres
+    )
     allowed_hosts = allowed_hosts_from_env()
     app = FastAPI(
         title="Pleiad Canvas",
@@ -41,10 +44,15 @@ def create_app(workspace: Path | None = None, coordinator: Coordinator | None = 
     )
     app.state.services = services
     app.state.auth = auth
-    install_security(app, token, auth, allowed_hosts)
+
+    def ready() -> bool:
+        return services.lock.ready
+
+    ownership_ready = ready if postgres else None
+    install_security(app, token, auth, allowed_hosts, ready=ownership_ready)
     app.include_router(system_router(services.projects, services.management, token, auth, services.credits))
     app.include_router(model_router(services.management))
-    app.include_router(event_router(services.projects, services.management))
+    app.include_router(event_router(services.projects, services.management, ready=ownership_ready))
     app.include_router(projects_router(services.projects))
     app.include_router(
         conversations_router(

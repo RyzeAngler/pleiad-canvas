@@ -1,6 +1,5 @@
 import io
 import json
-import sqlite3
 from zipfile import ZIP_DEFLATED, BadZipFile, ZipFile
 
 from canvas.application.deliveries.service import Deliveries
@@ -15,6 +14,7 @@ from canvas.domain.projects import ProductRevision
 from canvas.domain.publication import plain_publication
 from canvas.domain.tasks import AgentTask
 from canvas.infrastructure.imaging.composition import render_artwork
+from canvas.infrastructure.persistence.connection import Connection
 
 
 class Assets:
@@ -41,7 +41,7 @@ class Assets:
             CanvasError: If ownership, project state, or revision validation fails.
         """
 
-        def mutate(connection: sqlite3.Connection) -> JsonMap:
+        def mutate(connection: Connection) -> JsonMap:
             self.projects.project(connection, project_id, writable=True)
             version = self.projects.version(connection, project_id, version_id)
             if version.role != "generated":
@@ -85,7 +85,7 @@ class Assets:
             CanvasError: If the version belongs elsewhere or the selection changed.
         """
 
-        def mutate(connection: sqlite3.Connection) -> JsonMap:
+        def mutate(connection: Connection) -> JsonMap:
             self.projects.project(connection, project_id, writable=True)
             version = self.projects.version(connection, project_id, command.asset_version_id)
             if version.asset_id != asset_id:
@@ -226,7 +226,7 @@ class Assets:
             content_hash=self.content.install(buffer.getvalue()),
         )
 
-        def mutate(connection: sqlite3.Connection) -> JsonMap:
+        def mutate(connection: Connection) -> JsonMap:
             self.projects.project(connection, project_id)
             self.database.put(connection, "export_archive", exported.export_id, exported)
             self.database.emit(connection, project_id, "export.created", exported.export_id, 1, {})

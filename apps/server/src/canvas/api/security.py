@@ -16,6 +16,8 @@ def install_security(
     token: str,
     auth: AuthService,
     allowed_hosts: list[str],
+    *,
+    ready: Callable[[], bool] | None = None,
 ) -> None:
     """Install the shared error envelope, same-origin CSRF protection, and role-based auth."""
     app.add_middleware(BodyLimit)
@@ -55,6 +57,11 @@ def install_security(
     async def protect(request: Request, call_next: Callable[[Request], Awaitable[Response]]) -> Response:
         """Validate same-origin writes, CSRF tokens, session cookies, and role permissions."""
         request.state.request_id = secrets.token_hex(8)
+        path = request.url.path
+        if ready is not None and path.startswith("/api/") and not ready():
+            return await product_error(
+                request, CanvasError(503, "workspace_owner_unavailable", "工作区暂时不可用。")
+            )
         if request.method not in {"GET", "HEAD", "OPTIONS"}:
             origin = request.headers.get("origin")
             expected = expected_origin(request)
@@ -67,9 +74,12 @@ def install_security(
                     request, CanvasError(403, "forbidden_origin", "Refresh the local app session.")
                 )
 
-        user = auth.user_for_request(request)
+        user = await auth.resolve_user(request)
+        if ready is not None and path.startswith("/api/") and not ready():
+            return await product_error(
+                request, CanvasError(503, "workspace_owner_unavailable", "工作区暂时不可用。")
+            )
         request.state.user = user
-        path = request.url.path
         if auth.enabled and path.startswith("/api/") and not auth.is_public_api(path, request.method):
             if user is None:
                 return await product_error(request, CanvasError(401, "unauthenticated", "请先登录工作台。"))

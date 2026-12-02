@@ -1,7 +1,5 @@
 """Accept one validated surface action and append the resulting turn atomically."""
 
-import sqlite3
-
 from canvas.application.a2ui.persistence import close_surface, store_surface, surface_for_execution
 from canvas.application.credits.service import CreditService
 from canvas.application.projects.service import ModelBinding, OptionalModelBinding, Projects
@@ -15,11 +13,12 @@ from canvas.domain.creative import SavedBrief
 from canvas.domain.errors import CanvasError
 from canvas.domain.executions import Execution
 from canvas.domain.projects import REFERENCE_FIELDS, REFERENCE_LIMITS, TurnOverrides
+from canvas.infrastructure.persistence.connection import Connection
 
 SURFACE_GUIDANCE = "请确认卡片中的创作要求。"
 
 
-def newer_user_turn(projects: Projects, connection: sqlite3.Connection, execution: Execution) -> bool:
+def newer_user_turn(projects: Projects, connection: Connection, execution: Execution) -> bool:
     """Detect an accepted user reply while the source execution still owns the session."""
     original = projects.database.get(connection, execution.message_id, Message)
     return any(
@@ -96,7 +95,7 @@ class Clarifications:
             return self.publish(connection, current, definition)
 
     def publish(
-        self, connection: sqlite3.Connection, execution: Execution, definition: SurfaceDefinition
+        self, connection: Connection, execution: Execution, definition: SurfaceDefinition
     ) -> A2UISurface:
         """Write an already authorized definition using the source execution's stable ID."""
         defaults = validate_values(definition, definition.defaults, require_answers=False)
@@ -112,9 +111,7 @@ class Clarifications:
         store_surface(self.database, connection, surface)
         return surface
 
-    def check_assets(
-        self, connection: sqlite3.Connection, project_id: str, answers: ConfirmedAnswers
-    ) -> None:
+    def check_assets(self, connection: Connection, project_id: str, answers: ConfirmedAnswers) -> None:
         """Check each exact image against its recorded project and reference role."""
         for kind, version_ids in answers.assets.items():
             for version_id in version_ids:
@@ -122,7 +119,7 @@ class Clarifications:
 
     def sync_setup(
         self,
-        connection: sqlite3.Connection,
+        connection: Connection,
         surface: A2UISurface,
         command_id: str,
         answers: ConfirmedAnswers,
@@ -166,7 +163,7 @@ class Clarifications:
         if (actor_username is None) != (actor_role is None):
             raise ValueError("Actor username and role must be provided together")
 
-        def mutate(connection: sqlite3.Connection) -> JsonMap:
+        def mutate(connection: Connection) -> JsonMap:
             self.projects.project(connection, project_id, writable=True)
             surface = self.database.find(connection, surface_id, A2UISurface, project_id)
             if surface is None:

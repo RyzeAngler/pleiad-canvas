@@ -6,11 +6,13 @@ from functools import partial
 from pleiad.agent.agent import Agent
 from pleiad.models.openai.client import OpenAIModelClient
 from pleiad.orchestration.collaboration.endpoint import MemberEndpoint
+from pleiad.orchestration.collaboration.store import CollaborationStore
 from pleiad.runtime.handle import RunHandle
 from pleiad.runtime.limits import RunLimits
 from pleiad.sessions.backends.sqlite import SqliteSessionStore
 from pleiad.sessions.input import InputEnvelope
 from pleiad.sessions.session import Session
+from pleiad.sessions.store import SessionStore
 from pleiad.tools.base import FunctionTool
 
 from canvas.agents.prompts import COORDINATOR_PROMPT as PROMPT
@@ -35,12 +37,17 @@ class Coordinator:
         model_lookup: Callable[[Execution], tuple[OpenAIModelClient, RunLimits]] | None = None,
         image_tool: Callable[[Execution], FunctionTool | tuple[FunctionTool, ...] | None] | None = None,
         delivery_tool: Callable[[Execution], FunctionTool] | None = None,
+        *,
+        sessions: SessionStore | None = None,
+        collaborations: CollaborationStore | None = None,
     ) -> None:
         """Bind SDK persistence and an optional explicitly configured model."""
         self.updates = ProjectUpdates()
         self.projects = projects
-        self.workspace = projects.database.path.parent
-        self.sessions = SqliteSessionStore(self.workspace / "sessions.sqlite3")
+        self.workspace = projects.database.workspace
+        self.sessions = (
+            SqliteSessionStore(self.workspace / "sessions.sqlite3") if sessions is None else sessions
+        )
         self.model = model
         self.model_lookup = model_lookup
         self.image_tool = image_tool
@@ -50,7 +57,9 @@ class Coordinator:
         self.agent = (
             None if model is None else Agent(name="canvas-coordinator", model=model, prompt=PROMPT, tools=())
         )
-        self.task_records = TaskRecords(projects.database, self.sessions, self.member_endpoint)
+        self.task_records = TaskRecords(
+            projects.database, self.sessions, self.member_endpoint, collaborations=collaborations
+        )
         self.scopes: dict[str, ProjectCollaboration] = {}
         self.scope_lock = asyncio.Lock()
         self.controls = TaskControls(self.task_records, self.scope)

@@ -16,6 +16,7 @@ dependencies = [
   "httpx>=0.28,<1",
   "pleiad[openai]==0.3.1",
   "mistune>=3.1,<4",
+  "psycopg[binary]>=3.2,<4",
 ]
 
 [dependency-groups]

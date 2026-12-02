@@ -1,6 +1,5 @@
 import asyncio
 import fcntl
-import sqlite3
 from collections.abc import Callable
 from pathlib import Path
 from typing import BinaryIO
@@ -26,6 +25,7 @@ from canvas.domain.creative import SavedBrief
 from canvas.domain.errors import CanvasError
 from canvas.domain.executions import Execution, ExecutionState
 from canvas.domain.projects import Project
+from canvas.infrastructure.persistence.connection import Connection
 from canvas.runtime.coordinator import Coordinator
 
 
@@ -322,7 +322,7 @@ class Owner:
     def cancel(self, project_id: str, execution_id: str, command: Command) -> Receipt:
         """Persist an idempotent stop request before signalling the owned SDK run."""
 
-        def mutate(connection: sqlite3.Connection) -> JsonMap:
+        def mutate(connection: Connection) -> JsonMap:
             self.projects.project(connection, project_id)
             current = self.database.get(connection, execution_id, Execution)
             if current.project_id != project_id:
@@ -373,7 +373,7 @@ class Owner:
         execution_id: str,
         command: ResumeExecution,
         *,
-        bind_model: Callable[[sqlite3.Connection], tuple[str, str]] | None = None,
+        bind_model: Callable[[Connection], tuple[str, str]] | None = None,
     ) -> Receipt:
         """Continue pre-acceptance work with its original model and invocation identity.
 
@@ -403,7 +403,7 @@ class Owner:
                 raise CanvasError(404, "resource_not_found", "执行不属于这个项目。")
         run_snapshot = await self.coordinator.session(project).run_for_invocation(original.invocation_id)
 
-        def mutate(connection: sqlite3.Connection) -> JsonMap:
+        def mutate(connection: Connection) -> JsonMap:
             self.projects.project(connection, project_id, writable=True)
             current = self.database.get(connection, execution_id, Execution)
             if current.revision != command.expected_revision:
@@ -450,7 +450,7 @@ class Owner:
             while not self.stopping.is_set():
                 self.coordinator.check_scopes()
                 self.wake.clear()
-                for execution in self.pending():
+                for execution in await self.database.read_async(self.pending):
                     prior = tasks.get(execution.project_id)
                     if prior is None or prior.done():
                         tasks[execution.project_id] = group.create_task(self.execute(execution))

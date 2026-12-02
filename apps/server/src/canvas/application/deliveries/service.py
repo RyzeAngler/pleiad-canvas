@@ -1,5 +1,4 @@
 import hashlib
-import sqlite3
 
 from canvas.application.creative.service import CreativeService
 from canvas.application.projects.service import Projects
@@ -12,6 +11,7 @@ from canvas.domain.errors import CanvasError
 from canvas.domain.executions import Execution
 from canvas.domain.tasks import AgentTask
 from canvas.infrastructure.imaging.composition import fit_layer, render_artwork
+from canvas.infrastructure.persistence.connection import Connection
 
 
 class Deliveries:
@@ -22,9 +22,7 @@ class Deliveries:
         self.projects = projects
         self.database = projects.database
 
-    def validate_artworks(
-        self, connection: sqlite3.Connection, project_id: str, artworks: list[Artwork]
-    ) -> None:
+    def validate_artworks(self, connection: Connection, project_id: str, artworks: list[Artwork]) -> None:
         """Require unique deliverables backed by generated images from their own project."""
         if len({artwork.artwork_id for artwork in artworks}) != len(artworks):
             raise CanvasError(422, "invalid_request", "作品标识不能重复。")
@@ -38,7 +36,7 @@ class Deliveries:
                 if layer.text:
                     fit_layer(layer, version.width, version.height)
 
-    def get(self, connection: sqlite3.Connection, project_id: str, delivery_id: str) -> Delivery:
+    def get(self, connection: Connection, project_id: str, delivery_id: str) -> Delivery:
         """Resolve one project-owned portfolio."""
         delivery = self.database.get(connection, delivery_id, Delivery)
         if delivery.project_id != project_id:
@@ -61,7 +59,7 @@ class Deliveries:
             "artworks": [artwork.model_dump(mode="json") for artwork in artworks],
         }
 
-        def mutate(connection: sqlite3.Connection) -> JsonMap:
+        def mutate(connection: Connection) -> JsonMap:
             self.projects.project(connection, execution.project_id, writable=True)
             current_execution = self.database.get(connection, execution.execution_id, Execution)
             if current_execution.state in {"cancelling", "cancelled", "failed"}:
@@ -97,7 +95,7 @@ class Deliveries:
     def save(self, project_id: str, delivery_id: str, command: SaveDelivery) -> Receipt:
         """Atomically save a complete human-edited revision with transport retry protection."""
 
-        def mutate(connection: sqlite3.Connection) -> JsonMap:
+        def mutate(connection: Connection) -> JsonMap:
             self.projects.project(connection, project_id, writable=True)
             prior = self.get(connection, project_id, delivery_id)
             if prior.revision != command.expected_revision:

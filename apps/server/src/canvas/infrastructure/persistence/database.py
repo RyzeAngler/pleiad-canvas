@@ -1,8 +1,8 @@
+import asyncio
 import hashlib
 import json
-import sqlite3
 from collections.abc import Callable, Iterator
-from contextlib import closing, contextmanager
+from contextlib import contextmanager
 from pathlib import Path
 
 from pydantic import BaseModel
@@ -21,76 +21,39 @@ from canvas.domain.executions import Execution
 from canvas.domain.images import ImageOperation, ImagePlan
 from canvas.domain.projects import ProductRevision, Project, ProjectSetup
 from canvas.domain.tasks import AgentTask
-
-SCHEMA = """
-CREATE TABLE projects (id TEXT PRIMARY KEY, payload TEXT NOT NULL);
-CREATE TABLE records (
-    ordinal INTEGER PRIMARY KEY AUTOINCREMENT,
-    id TEXT UNIQUE NOT NULL, project_id TEXT NOT NULL REFERENCES projects(id),
-    kind TEXT NOT NULL, payload TEXT NOT NULL
-);
-CREATE INDEX project_records ON records(project_id, kind, ordinal);
-CREATE TABLE commands (id TEXT PRIMARY KEY, digest TEXT NOT NULL, payload TEXT NOT NULL);
-CREATE TABLE events (
-    sequence INTEGER PRIMARY KEY AUTOINCREMENT, project_id TEXT NOT NULL REFERENCES projects(id),
-    payload TEXT NOT NULL
-);
-PRAGMA user_version=1;
-"""
-
-CREDIT_LEDGER_SCHEMA = """
-CREATE TABLE IF NOT EXISTS account_credit_ledger (
-    entry_id TEXT PRIMARY KEY,
-    username TEXT NOT NULL,
-    delta INTEGER NOT NULL,
-    reason TEXT NOT NULL,
-    project_id TEXT,
-    execution_id TEXT,
-    created_at TEXT NOT NULL
-);
-CREATE INDEX IF NOT EXISTS idx_credit_ledger_user
-ON account_credit_ledger(username, created_at);
-"""
+from canvas.infrastructure.persistence.connection import Connection, Engine, required_row
+from canvas.infrastructure.persistence.sqlite import SQLiteEngine
 
 
 class Database:
-    """Own short SQLite transactions for product state, receipts, and events."""
+    """Keep product state, receipts, and events in the same transaction."""
 
-    def __init__(self, path: Path) -> None:
-        """Select the product database path without opening a connection."""
+    def __init__(self, path: Path, *, engine: Engine | None = None) -> None:
+        """Select a product engine, using the local SQLite path by default."""
         self.path = path
+        self.workspace = path.parent
+        self._engine = SQLiteEngine(path) if engine is None else engine
+        self._offload_reads = engine is not None
 
     def initialize(self) -> None:
-        """Initialize a fresh database or reject an unsupported schema."""
-        self.path.parent.mkdir(parents=True, exist_ok=True)
-        with closing(sqlite3.connect(self.path, isolation_level=None)) as connection:
-            connection.execute("PRAGMA journal_mode=WAL")
-            version = connection.execute("PRAGMA user_version").fetchone()[0]
-            if version == 0:
-                connection.executescript("BEGIN IMMEDIATE;" + SCHEMA + "COMMIT;")
-            elif version != 1:
-                raise RuntimeError(f"Unsupported product schema version {version}")
-            connection.executescript("BEGIN IMMEDIATE;" + CREDIT_LEDGER_SCHEMA + "COMMIT;")
+        """Initialize the selected database or reject an unsupported schema."""
+        self._engine.initialize()
 
     @contextmanager
-    def connect(self, *, write: bool = False) -> Iterator[sqlite3.Connection]:
+    def connect(self, *, write: bool = False) -> Iterator[Connection]:
         """Open an owned transaction and close its connection on every exit."""
-        connection = sqlite3.connect(self.path, timeout=10, isolation_level=None)
-        connection.row_factory = sqlite3.Row
-        try:
-            connection.execute("PRAGMA foreign_keys=ON")
-            connection.execute("BEGIN IMMEDIATE" if write else "BEGIN")
+        with self._engine.connect(write=write) as connection:
             yield connection
-            connection.commit()
-        except BaseException:
-            connection.rollback()
-            raise
-        finally:
-            connection.close()
+
+    async def read_async[T, **P](self, read: Callable[P, T], /, *args: P.args, **kwargs: P.kwargs) -> T:
+        """Run a complete read off the event loop for explicitly configured engines."""
+        if self._offload_reads:
+            return await asyncio.to_thread(read, *args, **kwargs)
+        return read(*args, **kwargs)
 
     def put(
         self,
-        connection: sqlite3.Connection,
+        connection: Connection,
         kind: str,
         key: str,
         record: Project
@@ -130,7 +93,7 @@ class Database:
         )
 
     def find[T: BaseModel](
-        self, connection: sqlite3.Connection, key: str, model: type[T], project_id: str | None = None
+        self, connection: Connection, key: str, model: type[T], project_id: str | None = None
     ) -> T | None:
         """Read an optional typed record, with ownership filtering when requested."""
         if model is Project:
@@ -155,12 +118,12 @@ class Database:
                 A2UISurface: "a2ui_surface",
             }
             row = connection.execute(
-                "SELECT payload FROM records WHERE id=? AND kind=? AND (? IS NULL OR project_id=?)",
-                (key, kinds[model], project_id, project_id),
+                "SELECT payload FROM records WHERE id=? AND kind=? AND project_id=COALESCE(?,project_id)",
+                (key, kinds[model], project_id),
             ).fetchone()
         return None if row is None else model.model_validate_json(row[0])
 
-    def get[T: BaseModel](self, connection: sqlite3.Connection, key: str, model: type[T]) -> T:
+    def get[T: BaseModel](self, connection: Connection, key: str, model: type[T]) -> T:
         """Require one typed entity or report an explicit missing resource."""
         record = self.find(connection, key, model)
         if record is None:
@@ -169,7 +132,7 @@ class Database:
 
     def records[T: BaseModel](
         self,
-        connection: sqlite3.Connection,
+        connection: Connection,
         project_id: str,
         kind: str,
         model: type[T],
@@ -188,13 +151,13 @@ class Database:
             ).fetchall()[::-1]
         return [model.model_validate_json(row[0]) for row in rows]
 
-    def watermark(self, connection: sqlite3.Connection) -> int:
+    def watermark(self, connection: Connection) -> int:
         """Read the global committed product event watermark."""
-        return connection.execute("SELECT COALESCE(MAX(sequence),0) FROM events").fetchone()[0]
+        return required_row(connection.execute("SELECT COALESCE(MAX(sequence),0) FROM events"))[0]
 
     def emit(
         self,
-        connection: sqlite3.Connection,
+        connection: Connection,
         project_id: str,
         kind: str,
         entity_id: str,
@@ -202,12 +165,12 @@ class Database:
         data: JsonMap,
     ) -> None:
         """Append a product event in the same transaction as its owning facts."""
-        cursor = connection.execute("INSERT INTO events(project_id,payload) VALUES (?,?)", (project_id, ""))
-        if cursor.lastrowid is None:
-            raise RuntimeError("Event insertion did not allocate a sequence")
+        sequence = connection.insert_identity(
+            "INSERT INTO events(project_id,payload) VALUES (?,?)", (project_id, ""), "sequence"
+        )
         event = ProductEvent(
             event_id=identity("ev"),
-            sequence=cursor.lastrowid,
+            sequence=sequence,
             project_id=project_id,
             type=kind,
             entity_id=entity_id,
@@ -223,7 +186,7 @@ class Database:
         command_id: str,
         scope: str,
         payload: JsonMap,
-        mutation: Callable[[sqlite3.Connection], JsonMap],
+        mutation: Callable[[Connection], JsonMap],
     ) -> Receipt:
         """Commit command effects and their receipt atomically.
 
@@ -257,7 +220,7 @@ class Database:
             json.dumps([scope, payload], sort_keys=True, ensure_ascii=False, allow_nan=False).encode()
         ).hexdigest()
 
-    def replay(self, connection: sqlite3.Connection, command_id: str, digest: str) -> Receipt | None:
+    def replay(self, connection: Connection, command_id: str, digest: str) -> Receipt | None:
         """Read an identical command result or reject reuse with different input.
 
         Args:
@@ -294,15 +257,15 @@ class Database:
             if after < minimum or after > maximum:
                 return None
             rows = connection.execute(
-                "SELECT payload FROM events WHERE sequence>? AND (? IS NULL OR project_id=?) "
+                "SELECT payload FROM events WHERE sequence>? AND project_id=COALESCE(?,project_id) "
                 "ORDER BY sequence LIMIT ?",
-                (after, project_id, project_id, limit + 1),
+                (after, project_id, limit + 1),
             ).fetchall()
             if len(rows) > limit:
                 return None
             return [ProductEvent.model_validate_json(row[0]) for row in rows]
 
-    def entity(self, connection: sqlite3.Connection, key: str) -> JsonMap | None:
+    def entity(self, connection: Connection, key: str) -> JsonMap | None:
         """Read the current entity payload for a committed event projection."""
         row = connection.execute(
             "SELECT payload FROM projects WHERE id=? UNION ALL "
@@ -311,14 +274,14 @@ class Database:
         ).fetchone()
         return None if row is None else json.loads(row[0])
 
-    def project_page(self, connection: sqlite3.Connection, after: str, limit: int) -> list[Project]:
+    def project_page(self, connection: Connection, after: str, limit: int) -> list[Project]:
         """Read projects in stable identity order after an exclusive cursor."""
         rows = connection.execute(
             "SELECT payload FROM projects WHERE id>? ORDER BY id LIMIT ?", (after, limit)
         )
         return [Project.model_validate_json(row[0]) for row in rows]
 
-    def all_projects(self, connection: sqlite3.Connection) -> list[Project]:
+    def all_projects(self, connection: Connection) -> list[Project]:
         """Read all project owners for scheduling and workspace recovery."""
         return [
             Project.model_validate_json(row[0])
@@ -327,7 +290,7 @@ class Database:
 
     def message_page(
         self,
-        connection: sqlite3.Connection,
+        connection: Connection,
         project_id: str,
         after: int,
         limit: int,
@@ -335,18 +298,21 @@ class Database:
         """Read an ordered conversation page without exposing persistence details."""
         rows = connection.execute(
             "SELECT payload FROM records WHERE project_id=? AND kind='message' "
-            "AND json_extract(payload,'$.chat_sequence')>? ORDER BY ordinal LIMIT ?",
+            f"AND CAST({connection.json_value('chat_sequence')} AS BIGINT)>? ORDER BY ordinal LIMIT ?",
             (project_id, after, limit),
         )
         return [Message.model_validate_json(row[0]) for row in rows]
 
-    def queued_execution_count(self, connection: sqlite3.Connection) -> int:
+    def queued_execution_count(self, connection: Connection) -> int:
         """Count workspace admissions waiting for their owner."""
-        return connection.execute(
-            "SELECT COUNT(*) FROM records WHERE kind='execution' AND json_extract(payload,'$.state')='queued'"
-        ).fetchone()[0]
+        return required_row(
+            connection.execute(
+                f"SELECT COUNT(*) FROM records WHERE kind='execution' "
+                f"AND {connection.json_value('state')}='queued'"
+            )
+        )[0]
 
-    def all_executions(self, connection: sqlite3.Connection) -> list[Execution]:
+    def all_executions(self, connection: Connection) -> list[Execution]:
         """Read execution state for workspace ownership recovery."""
         return [
             Execution.model_validate_json(row[0])
@@ -355,7 +321,7 @@ class Database:
             )
         ]
 
-    def all_tasks(self, connection: sqlite3.Connection) -> list[AgentTask]:
+    def all_tasks(self, connection: Connection) -> list[AgentTask]:
         """Read temporary task state for workspace ownership recovery."""
         return [
             AgentTask.model_validate_json(row[0])
