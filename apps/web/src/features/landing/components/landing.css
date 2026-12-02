@@ -80,10 +80,11 @@
 }
 
 .landing-brand-icon.is-sm {
-  width: 24px;
-  height: 24px;
-  border-radius: 7px;
+  width: 16px;
+  height: 16px;
+  border-radius: 5px;
   box-shadow: none;
+  opacity: 0.82;
 }
 
 .landing-brand-name {
@@ -823,87 +824,6 @@
   color: var(--lp-ink-2);
 }
 
-/* Role isolation 2-col */
-.landing-role-grid {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 20px;
-}
-
-.landing-role-card {
-  padding: 28px;
-}
-
-.landing-role-top {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  margin-bottom: 18px;
-}
-
-.landing-role-pill {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  padding: 5px 12px;
-  border-radius: 999px;
-  font-size: 12px;
-  font-weight: 600;
-}
-
-.landing-role-pill.is-emerald {
-  background: var(--lp-emerald-soft);
-  color: #047857;
-}
-
-.landing-role-pill.is-violet {
-  background: var(--lp-violet-soft);
-  color: var(--lp-violet);
-}
-
-.landing-role-code {
-  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
-  font-size: 11px;
-  font-weight: 550;
-  letter-spacing: 0.08em;
-  color: var(--lp-ink-muted);
-}
-
-.landing-role-list {
-  list-style: none;
-  margin: 16px 0 0;
-  padding: 0;
-  display: grid;
-  gap: 11px;
-}
-
-.landing-role-list li {
-  position: relative;
-  padding-left: 16px;
-  font-size: 13.5px;
-  line-height: 1.65;
-  color: var(--lp-ink-2);
-}
-
-.landing-role-list li::before {
-  content: "";
-  position: absolute;
-  left: 0;
-  top: 9px;
-  width: 6px;
-  height: 6px;
-  border-radius: 999px;
-}
-
-.landing-role-list.is-emerald li::before {
-  background: var(--lp-emerald);
-}
-
-.landing-role-list.is-violet li::before {
-  background: var(--lp-violet);
-}
-
 /* Workflow contained panel */
 .landing-workflow-panel {
   background: var(--lp-surface);
@@ -969,35 +889,34 @@
 /* Footer */
 .landing-footer {
   border-top: 1px solid var(--lp-border);
-  background: rgba(243, 241, 236, 0.48);
+  background: transparent;
 }
 
 .landing-footer-inner {
   max-width: 1120px;
   margin: 0 auto;
-  padding: 22px 24px;
+  padding: 20px 24px;
   display: flex;
-  flex-wrap: wrap;
   align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  font-size: 12.5px;
-  color: var(--lp-ink-2);
+  justify-content: center;
+  text-align: center;
+  font-size: 11.5px;
+  color: var(--lp-ink-muted);
 }
 
 .landing-footer-brand {
   display: inline-flex;
   align-items: center;
-  gap: 8px;
+  gap: 6px;
 }
 
 .landing-footer-brand strong {
-  color: var(--lp-ink);
-  font-weight: 650;
+  color: var(--lp-ink-2);
+  font-weight: 550;
 }
 
 .landing-footer-sep {
-  color: var(--lp-ink-muted);
+  color: rgba(113, 113, 122, 0.55);
 }
 
 /* Login Modal */
@@ -1218,9 +1137,6 @@
 /* Responsive */
 @media (max-width: 960px) {
   .landing-cap-grid {
-    grid-template-columns: 1fr;
-  }
-  .landing-role-grid {
     grid-template-columns: 1fr;
   }
   .landing-step-grid {

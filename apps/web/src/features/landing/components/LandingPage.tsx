@@ -2,12 +2,10 @@ import { useState } from "react";
 import {
   ArrowRight,
   Crosshair,
-  Eye,
   GitBranch,
   Images,
   Package,
   ShieldCheck,
-  SlidersHorizontal,
   Stack,
 } from "@phosphor-icons/react";
 import { BrandMark } from "../../../shared/ui/BrandMark";
@@ -107,7 +105,6 @@ export function LandingPage({
           <nav className="landing-nav-links" aria-label="页面导航">
             <a href="#preview">/效果预览</a>
             <a href="#capabilities">/核心能力</a>
-            <a href="#roles">/角色权限</a>
             <a href="#workflow">/协作闭环</a>
           </nav>
 
@@ -190,55 +187,11 @@ export function LandingPage({
           </div>
         </section>
 
-        <section id="roles" className="landing-section">
-          <div className="landing-section-head">
-            <p className="landing-kicker">02 / ROLE ISOLATION</p>
-            <h2>完整工作区体验，按角色隔离额度与配置权限</h2>
-            <p>
-              两类账号都能自由创建、编辑与导出项目；模型积分额度和模型配置权限由后端会话安全区分
-            </p>
-          </div>
-
-          <div className="landing-role-grid">
-            <article className="landing-bento-card landing-role-card">
-              <div className="landing-role-top">
-                <span className="landing-role-pill is-emerald">
-                  <Eye size={14} weight="duotone" aria-hidden="true" />
-                  访客体验账号
-                </span>
-                <span className="landing-role-code">GUEST</span>
-              </div>
-              <h3>完整使用创作工作区，按额度体验模型能力</h3>
-              <ul className="landing-role-list is-emerald">
-                <li>完整访问项目工作区，可新建、上传、对话、编辑图文并导出 ZIP</li>
-                <li>使用独立模型积分额度，余额与每轮对话、每张生图成本清晰可见</li>
-                <li>可查看已遮罩的模型设置与运行状态，但不能修改配置或凭据</li>
-              </ul>
-            </article>
-
-            <article className="landing-bento-card landing-role-card">
-              <div className="landing-role-top">
-                <span className="landing-role-pill is-violet">
-                  <SlidersHorizontal size={14} weight="duotone" aria-hidden="true" />
-                  工作区管理员
-                </span>
-                <span className="landing-role-code">ADMIN</span>
-              </div>
-              <h3>无限模型积分，统一管理工作区与模型服务</h3>
-              <ul className="landing-role-list is-violet">
-                <li>拥有完整工作区能力，模型对话与生图积分不设上限</li>
-                <li>完整配置文本、视觉与图片模型，测试并切换当前启用版本</li>
-                <li>管理服务地址、运行参数与加密凭据，统一维护模型连接</li>
-              </ul>
-            </article>
-          </div>
-        </section>
-
         <section id="workflow" className="landing-section">
           <div className="landing-workflow-panel">
             <div className="landing-workflow-head">
               <div>
-                <p className="landing-kicker">03 / WORKFLOW</p>
+                <p className="landing-kicker">02 / WORKFLOW</p>
                 <h2>从实拍原图到成套交付的连贯流程</h2>
               </div>
               <button
@@ -274,7 +227,7 @@ export function LandingPage({
         <div className="landing-footer-inner">
           <div className="landing-footer-brand">
             <span className="landing-brand-icon is-sm" aria-hidden="true">
-              <BrandMark size={24} />
+              <BrandMark size={16} />
             </span>
             <strong>Pleiad Canvas</strong>
             <span className="landing-footer-sep">·</span>

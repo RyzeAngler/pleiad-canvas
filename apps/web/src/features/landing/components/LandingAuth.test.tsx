@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { StrictMode } from "react";
-import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { createMemoryRouter, RouterProvider } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { App } from "../../../app/App";
@@ -257,10 +257,9 @@ describe("Landing page and account roles", () => {
     mountApp();
     await screen.findByText("视觉与文案一步成稿");
     expect(screen.getByText("琥珀修护精华液 · 共 4 项交付产物")).toBeTruthy();
-    expect(screen.getByText("访客体验账号")).toBeTruthy();
-    expect(screen.getByText("GUEST")).toBeTruthy();
-    expect(screen.getByText("工作区管理员")).toBeTruthy();
-    expect(screen.getByText("ADMIN")).toBeTruthy();
+    expect(screen.queryByText(/ROLE ISOLATION/)).toBeNull();
+    expect(screen.queryByRole("link", { name: /角色权限/ })).toBeNull();
+    expect(screen.getByText("02 / WORKFLOW")).toBeTruthy();
 
     fireEvent.click(screen.getByRole("tab", { name: "审稿闭环" }));
     expect(screen.getByText("独立视觉审稿子 Agent · 自动返修轨迹")).toBeTruthy();
@@ -443,10 +442,5 @@ describe("Landing page and account roles", () => {
       expect(rendered).not.toContain(term);
       expect(source).not.toContain(term);
     }
-
-    const roles = screen.getByText("02 / ROLE ISOLATION").closest("section");
-    expect(roles).not.toBeNull();
-    expect(within(roles!).getByText("访客体验账号")).toBeTruthy();
-    expect(within(roles!).getByText("工作区管理员")).toBeTruthy();
   });
 });
