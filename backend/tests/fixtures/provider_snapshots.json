@@ -1,0 +1,93 @@
+{
+  "chat_conversation_ok": {
+    "id": "chatcmpl-golden-conv-1",
+    "object": "chat.completion",
+    "model": "gpt-4o-mini",
+    "choices": [
+      {
+        "index": 0,
+        "message": {
+          "role": "assistant",
+          "content": "CANVAS_OK"
+        },
+        "finish_reason": "stop"
+      }
+    ]
+  },
+  "chat_tool_call_turn1": {
+    "id": "chatcmpl-golden-tool-1",
+    "object": "chat.completion",
+    "model": "gpt-4o-mini",
+    "choices": [
+      {
+        "index": 0,
+        "message": {
+          "role": "assistant",
+          "content": null,
+          "tool_calls": [
+            {
+              "id": "call_canvas_echo_1",
+              "type": "function",
+              "function": {
+                "name": "canvas_echo",
+                "arguments": "{\"value\": \"CANVAS_OK\"}"
+              }
+            }
+          ]
+        },
+        "finish_reason": "tool_calls"
+      }
+    ]
+  },
+  "chat_tool_call_turn2": {
+    "id": "chatcmpl-golden-tool-2",
+    "object": "chat.completion",
+    "model": "gpt-4o-mini",
+    "choices": [
+      {
+        "index": 0,
+        "message": {
+          "role": "assistant",
+          "content": "Tool confirmed: CANVAS_OK"
+        },
+        "finish_reason": "stop"
+      }
+    ]
+  },
+  "chat_vision_ok": {
+    "id": "chatcmpl-golden-vision-1",
+    "object": "chat.completion",
+    "model": "gpt-4o",
+    "choices": [
+      {
+        "index": 0,
+        "message": {
+          "role": "assistant",
+          "content": "red"
+        },
+        "finish_reason": "stop"
+      }
+    ]
+  },
+  "provider_401": {
+    "error": {
+      "message": "Invalid API key provided",
+      "type": "invalid_request_error",
+      "code": "invalid_api_key"
+    }
+  },
+  "provider_429_quota": {
+    "error": {
+      "message": "You exceeded your current quota",
+      "type": "insufficient_quota",
+      "code": "insufficient_quota"
+    }
+  },
+  "provider_500": {
+    "error": {
+      "message": "Upstream service overloaded",
+      "type": "server_error",
+      "code": "internal_error"
+    }
+  }
+}

@@ -52,10 +52,10 @@ Clone the repository and run the setup commands.
 ```bash
 git clone https://github.com/RyzeAngler/pleiad-canvas.git
 cd pleiad-canvas
-uv sync --locked
-npm --prefix apps/web ci
-npm --prefix apps/web run build
-uv run uvicorn canvas.bootstrap.app:create_app --factory --host 127.0.0.1 --port 8000 --timeout-graceful-shutdown 10
+(cd backend && uv sync --locked)
+npm --prefix frontend ci
+npm --prefix frontend run build
+(cd backend && uv run uvicorn app.main:create_app --factory --host 127.0.0.1 --port 8000 --timeout-graceful-shutdown 10)
 ```
 
 Open the [local workspace](http://127.0.0.1:8000).
@@ -105,33 +105,30 @@ The application serves the built web interface in the default setup. The system 
 Keep the API on port 8000 and start Vite in a second terminal.
 
 ```bash
-npm --prefix apps/web run dev
+bash scripts/dev.sh
 ```
 
-Use the local URL printed by Vite. It proxies `/api` to FastAPI. API clients can read the CSRF token from `/api/v1/session` and pass it as `X-Canvas-CSRF` on write requests. See the [local API reference](http://127.0.0.1:8000/docs).
+Vite runs at `http://127.0.0.1:5173` and proxies `/api` to FastAPI on port `8000`. API clients can read the CSRF token from `/api/v1/session` and pass it as `X-Canvas-CSRF` on write requests. See the [local API reference](http://127.0.0.1:8000/docs).
 
 | Path | Contents |
 | --- | --- |
-| [`apps/server/src/canvas`](apps/server/src/canvas) | FastAPI, the Pleiad agent runtime, SQLite persistence, and Pillow rendering |
-| [`apps/server/tests`](apps/server/tests) | Backend and API tests |
-| [`apps/web/src`](apps/web/src) | React and TypeScript workspace, with server-sent events for project updates and agent activity |
-| [`apps/web/src/shared/api/generated`](apps/web/src/shared/api/generated) | Generated OpenAPI and event schemas and TypeScript types |
+| [`backend/src/app`](backend/src/app) | FastAPI (`main.py`, `core/`, `integrations/`, `agents/`, `domains/`), SQLite/PostgreSQL persistence, and Pillow rendering |
+| [`backend/tests`](backend/tests) | Integration, unit, Polyfactory factories, golden fixtures, and evals |
+| [`frontend/src`](frontend/src) | Feature-based React 19 + TypeScript workspace (`app/`, `client/`, `components/`, `hooks/`, `lib/`, `features/`) |
+| [`frontend/src/client`](frontend/src/client) | Generated OpenAPI and event schemas and TypeScript types |
+| [`contracts`](contracts) | Exported OpenAPI and runtime event JSON contracts |
+| [`scripts`](scripts) | Automation scripts (`dev.sh`, `gen-client.sh`, `prestart.sh`) |
+| [`perf`](perf) | Skewed dataset seeder and k6 load test suite |
 
 Regenerate client contracts when HTTP or event models change.
 
 ```bash
-npm --prefix apps/web run contracts:generate
+bash scripts/gen-client.sh
 ```
 
 Run the checks from the repository root.
 
 ```bash
-uv run pytest -q
-uv run ruff check apps/server/src apps/server/tests
-uv run ruff format --check apps/server/src apps/server/tests
-uv run pyright
-npm --prefix apps/web run contracts:check
-npm --prefix apps/web test
-npm --prefix apps/web run lint
-npm --prefix apps/web run build
+(cd backend && uv run pytest -v && uv run ruff check src tests && uv run pyright)
+(cd frontend && npm run lint && npm run typecheck && npm run contracts:check && npm test && npm run build)
 ```

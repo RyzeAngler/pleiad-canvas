@@ -3,6 +3,7 @@
 
 # Dependencies, caches, and generated builds
 .venv/
+backend/.venv/
 __pycache__/
 *.pyc
 .pytest_cache/
@@ -11,18 +12,15 @@ node_modules/
 dist/
 playwright-report/
 test-results/
+/reports/
+/perf/perf_seed_manifest.json
 
 # Local settings, runtime data, and verification output
 .env
-/.playwright-cli/
 /data/
-/output/
 /var/
 
-# Local designs, manual evaluations, and scratch files
+# Local designs and scratch docs
 /docs/*
 !/docs/ARCHITECTURE.md
 !/docs/CLOUDBASE_DEPLOY.md
-/scripts/
-/design-qa.md
-/test.py

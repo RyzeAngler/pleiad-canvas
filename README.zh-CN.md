@@ -52,10 +52,10 @@ https://github.com/user-attachments/assets/8026b085-1fcf-4055-9466-2c0a10e58081
 ```bash
 git clone https://github.com/RyzeAngler/pleiad-canvas.git
 cd pleiad-canvas
-uv sync --locked
-npm --prefix apps/web ci
-npm --prefix apps/web run build
-uv run uvicorn canvas.bootstrap.app:create_app --factory --host 127.0.0.1 --port 8000 --timeout-graceful-shutdown 10
+(cd backend && uv sync --locked)
+npm --prefix frontend ci
+npm --prefix frontend run build
+(cd backend && uv run uvicorn app.main:create_app --factory --host 127.0.0.1 --port 8000 --timeout-graceful-shutdown 10)
 ```
 
 浏览器打开 [本地工作台](http://127.0.0.1:8000)。
@@ -105,33 +105,30 @@ flowchart LR
 保持后端运行在 8000 端口，另开终端启动 Vite 开发服务器（自动代理 `/api`）：
 
 ```bash
-npm --prefix apps/web run dev
+bash scripts/dev.sh
 ```
 
-写请求接口需从 `/api/v1/session` 读取 CSRF Token 并通过 `X-Canvas-CSRF` 请求头传递，完整接口文档见 [本地 OpenAPI 文档](http://127.0.0.1:8000/docs)。
+Vite 运行于 `http://127.0.0.1:5173` 并自动将 `/api` 代理至 8000 端口的 FastAPI。写请求接口需从 `/api/v1/session` 读取 CSRF Token 并通过 `X-Canvas-CSRF` 请求头传递，完整接口文档见 [本地 OpenAPI 文档](http://127.0.0.1:8000/docs)。
 
 | 目录 | 说明 |
 | --- | --- |
-| [`apps/server/src/canvas`](apps/server/src/canvas) | FastAPI 服务、Pleiad Agent 运行时、SQLite 持久化与 Pillow 确定性渲染 |
-| [`apps/server/tests`](apps/server/tests) | 后端与 API 自动化测试 |
-| [`apps/web/src`](apps/web/src) | React 19 + TypeScript 工作台（基于 SSE 同步项目状态与 Agent 活动） |
-| [`apps/web/src/shared/api/generated`](apps/web/src/shared/api/generated) | 自动生成的 OpenAPI / 事件契约与 TypeScript 类型定义 |
+| [`backend/src/app`](backend/src/app) | FastAPI 服务（`main.py`、`core/`、`integrations/`、`agents/`、`domains/`）、SQLite/PostgreSQL 持久化与 Pillow 渲染 |
+| [`backend/tests`](backend/tests) | 真实数据库集成测试、单元测试、Polyfactory 工厂、黄金样本与评估脚本 |
+| [`frontend/src`](frontend/src) | Feature-Based React 19 + TypeScript 工作台（`app/`、`client/`、`components/`、`hooks/`、`lib/`、`features/`） |
+| [`frontend/src/client`](frontend/src/client) | 自动生成的 OpenAPI / 事件契约与 TypeScript 类型定义 |
+| [`contracts`](contracts) | 导出的 OpenAPI 与事件 JSON Schema 契约 |
+| [`scripts`](scripts) | 自动化开发与契约脚本（`dev.sh`、`gen-client.sh`、`prestart.sh`） |
+| [`perf`](perf) | 热点倾斜灌库脚本与 k6 压测门禁 |
 
 HTTP 或事件模型变更后重新生成前后端契约：
 
 ```bash
-npm --prefix apps/web run contracts:generate
+bash scripts/gen-client.sh
 ```
 
 在仓库根目录执行全量质量检查：
 
 ```bash
-uv run pytest -q
-uv run ruff check apps/server/src apps/server/tests
-uv run ruff format --check apps/server/src apps/server/tests
-uv run pyright
-npm --prefix apps/web run contracts:check
-npm --prefix apps/web test
-npm --prefix apps/web run lint
-npm --prefix apps/web run build
+(cd backend && uv run pytest -v && uv run ruff check src tests && uv run pyright)
+(cd frontend && npm run lint && npm run typecheck && npm run contracts:check && npm test && npm run build)
 ```

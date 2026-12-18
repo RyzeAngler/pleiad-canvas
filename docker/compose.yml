@@ -1,0 +1,18 @@
+services:
+  app:
+    build:
+      context: ..
+      dockerfile: Dockerfile
+    ports:
+      - "8000:8000"
+    environment:
+      CANVAS_AUTH_ENABLED: "true"
+      CANVAS_CREDENTIAL_BACKEND: "file"
+      CANVAS_ADMIN_USERNAME: "${CANVAS_ADMIN_USERNAME:-admin}"
+      CANVAS_ADMIN_PASSWORD: "${CANVAS_ADMIN_PASSWORD:-pleiad-admin}"
+      CANVAS_GUEST_USERNAME: "${CANVAS_GUEST_USERNAME:-guest}"
+      CANVAS_GUEST_PASSWORD: "${CANVAS_GUEST_PASSWORD:-pleiad-guest}"
+      CANVAS_SESSION_SECRET: "${CANVAS_SESSION_SECRET:-change-me-in-production}"
+    volumes:
+      - ../data:/app/data
+      - ../var/artifacts:/app/var/artifacts
